@@ -17,8 +17,9 @@
   'use strict';
 
   const GAME_CONFIG = {
-    TOTAL_PLOTS: 20,
-    INITIAL_UNLOCKED_PLOTS: 9,
+    LAND_SIZE: 8, // land is LAND_SIZE × LAND_SIZE tiles
+    MAX_FIELDS: 20,
+    FREE_FIELDS: 9,
     MAX_ANIMALS: 8,
     MAX_TREES: 6,
     WATER_SPEED_MULTIPLIER: 2,
@@ -28,7 +29,7 @@
     ACTIVE_ORDERS_COUNT: 3,
     ORDER_BONUS_MULTIPLIER: 1.4,
     AUTOSAVE_INTERVAL_MS: 5000,
-    SAVE_VERSION: 2,
+    SAVE_VERSION: 3,
     NEIGHBOR_COOLDOWN_MS: 90 * 1000, // 90 seconds per neighbor visit action
   };
 

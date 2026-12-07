@@ -12,184 +12,89 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top HUD -->
     <header class="top-hud">
-      <div class="hud-brand">
-        <img src="./assets/icon.svg" alt="" class="hud-logo" />
-        <div class="hud-player">
-          <div class="hud-title-row">
-            <span class="farm-title">المزرعة السعيدة</span>
-            <span id="hud-level" class="level-badge">المستوى 1</span>
-          </div>
-          <div class="xp-bar-wrap" title="نقاط الخبرة">
-            <div id="hud-xp-fill" class="xp-bar-fill" style="width: 0%"></div>
-            <span id="hud-xp-text" class="xp-bar-text">0 / 40 XP</span>
-          </div>
+      <div class="hud-player">
+        <div class="hud-title-row">
+          <img src="./assets/icon.svg" alt="المزرعة السعيدة" class="hud-logo" />
+          <span id="hud-level" class="level-badge">المستوى 1</span>
+        </div>
+        <div class="xp-bar-wrap" title="نقاط الخبرة">
+          <div id="hud-xp-fill" class="xp-bar-fill" style="width: 0%"></div>
+          <span id="hud-xp-text" class="xp-bar-text">0 / 40 XP</span>
         </div>
       </div>
-
-      <div class="hud-resources">
-        <div class="coin-pill" aria-label="العملات">
-          <span>🪙</span>
-          <strong id="hud-coins">150</strong>
-        </div>
-
-        <div class="gem-pill" aria-label="الجواهر">
-          <span>💎</span>
-          <strong id="hud-gems">8</strong>
-        </div>
-
-        <button type="button" class="hud-icon-btn" data-open-modal="daily" aria-label="الهدية اليومية">
-          <span>🎁</span>
-          <span class="hud-btn-label">هدية</span>
-          <span id="badge-daily" class="notif-badge" hidden>!</span>
-        </button>
-
-        <button type="button" class="hud-icon-btn" data-open-modal="neighbors" aria-label="زيارة الجيران">
-          <span>🏡</span>
-          <span class="hud-btn-label">الجيران</span>
-        </button>
-
-        <button type="button" class="hud-icon-btn" data-open-modal="orders" aria-label="لوحة الطلبات">
-          <span>📦</span>
-          <span class="hud-btn-label">الطلبات</span>
-          <span id="badge-orders" class="notif-badge" hidden>0</span>
-        </button>
-
-        <button type="button" class="hud-icon-btn" data-open-modal="quests" aria-label="المهام">
-          <span>📜</span>
-          <span class="hud-btn-label">المهام</span>
-          <span id="badge-quests" class="notif-badge" hidden>0</span>
-        </button>
-
-        <button type="button" class="hud-icon-btn" data-open-modal="settings" aria-label="الإعدادات">
-          <span>⚙️</span>
-        </button>
+      <div class="hud-money">
+        <div class="money-pill" aria-label="العملات"><span class="ico" data-icon="coin"></span><strong id="hud-coins">150</strong></div>
+        <div class="money-pill" aria-label="الجواهر"><span class="ico" data-icon="gem"></span><strong id="hud-gems">8</strong></div>
       </div>
+      <nav class="hud-menu">
+        <button type="button" class="hud-btn" data-open-modal="daily" aria-label="هدية">
+          <span class="ico" data-icon="gift"></span><span>هدية</span>
+          <span id="badge-daily" class="notif-badge" hidden></span>
+        </button>
+        <button type="button" class="hud-btn" data-open-modal="orders" aria-label="الطلبات">
+          <span class="ico" data-icon="box"></span><span>الطلبات</span>
+          <span id="badge-orders" class="notif-badge" hidden></span>
+        </button>
+        <button type="button" class="hud-btn" data-open-modal="quests" aria-label="المهام">
+          <span class="ico" data-icon="scroll"></span><span>المهام</span>
+          <span id="badge-quests" class="notif-badge" hidden></span>
+        </button>
+        <button type="button" class="hud-btn" data-open-modal="neighbors" aria-label="الجيران">
+          <span class="ico" data-icon="people"></span><span>الجيران</span>
+        </button>
+        <button type="button" class="hud-btn" data-open-modal="settings" aria-label="الإعدادات">
+          <span class="ico" data-icon="gear"></span><span>الإعدادات</span>
+        </button>
+      </nav>
     </header>
 
-    <!-- Non-blocking Toast Banner -->
     <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
 
-    <!-- Main Playable Farm World -->
-    <main class="farm-world">
-      <!-- Scenic Happy Farm Estate Banner -->
-      <section class="scenic-yard" aria-label="مباني وديكورات المزرعة">
-        <div class="sky-backdrop" aria-hidden="true">
-          <div class="sun-orb"></div>
-          <div class="cloud cloud-1">☁️</div>
-          <div class="cloud cloud-2">☁️</div>
-        </div>
-
-        <div class="yard-row">
-          <div class="yard-buildings">
-            <button type="button" class="yard-building-card" data-open-modal="barn">
-              <span class="yb-emoji">🏚️</span>
-              <span class="yb-name">الحظيرة</span>
-            </button>
-            <button type="button" class="yard-building-card" data-open-modal="kitchen">
-              <span class="yb-emoji">🏭</span>
-              <span class="yb-name">المصانع والمخبز</span>
-            </button>
-            <button type="button" class="yard-building-card" data-open-modal="orders">
-              <span class="yb-emoji">🚚</span>
-              <span class="yb-name">شاحنة الطلبات</span>
-            </button>
-            <button type="button" class="yard-building-card" data-open-modal="neighbors">
-              <span class="yb-emoji">🏡</span>
-              <span class="yb-name">مزارع الجيران</span>
-            </button>
-          </div>
-
-          <div id="scenic-decor-slots" class="scenic-decor-slots" aria-label="ديكورات المزرعة"></div>
-        </div>
-      </section>
-
-      <!-- Soil Plots Grid -->
-      <section class="farm-board-card" aria-label="أرض المزرعة">
-        <div class="section-header">
-          <h2>🌱 حقول الزراعة</h2>
-          <span class="gesture-tip">انقر أو اسحب بالماوس / الإصبع للحرث والزراعة والسقي والحصاد</span>
-        </div>
-        <div id="farm-grid" class="farm-grid"></div>
-      </section>
-
-      <!-- Two-Column Lower Yard: Orchard + Pasture -->
-      <div class="lower-yard-grid">
-        <section class="orchard-card" aria-label="البستان المثمر">
-          <div class="section-header">
-            <h2>🌳 البستان المثمر</h2>
-            <span id="orchard-count" class="count-pill">0 / 6</span>
-          </div>
-          <div id="orchard-list" class="orchard-list"></div>
-        </section>
-
-        <section class="pasture-card" aria-label="حظيرة الحيوانات والمرعى">
-          <div class="section-header">
-            <h2>🐄 المرعى والحيوانات</h2>
-            <span id="pasture-count" class="count-pill">0 / 8</span>
-          </div>
-          <div id="pasture-list" class="pasture-list"></div>
-        </section>
+    <!-- Farm scene: pan, zoom, place fields -->
+    <main id="viewport" aria-label="أرض المزرعة">
+      <div id="world">
+        <div id="land-layer"></div>
+        <div id="field-layer"></div>
+        <div id="ghost" hidden></div>
+        <div id="object-layer"></div>
+        <div id="fx-layer"></div>
       </div>
     </main>
 
-    <!-- Bottom Controls Dock -->
-    <footer class="bottom-dock">
-      <div id="seed-selector-bar" class="seed-selector-bar" aria-label="اختيار البذور"></div>
-      <div id="fert-selector-bar" class="seed-selector-bar" aria-label="اختيار السماد" hidden></div>
+    <div id="mode-bar" class="mode-bar" hidden>
+      <span id="mode-text"></span>
+      <button type="button" class="round-close" data-cancel-mode="1" aria-label="إلغاء" data-icon="close"></button>
+    </div>
 
-      <div class="dock-bar">
-        <!-- Tools -->
-        <div class="dock-group tools-group" role="toolbar" aria-label="أدوات المزرعة">
-          <button type="button" class="dock-btn active" data-tool="smart" title="يد ذكية: تنفذ الإجراء المناسب تلقائياً">
-            <span class="dock-emoji">✨</span>
-            <span class="dock-label">ذكي (<span id="active-seed-label">قمح</span>)</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="plow" title="حرث الأرض">
-            <span class="dock-emoji">🪓</span>
-            <span class="dock-label">حرث</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="seed" title="زراعة البذور المختارة">
-            <span class="dock-emoji">🌱</span>
-            <span class="dock-label">بذور</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="water" title="سقاية لتسريع النمو ×2">
-            <span class="dock-emoji">💧</span>
-            <span class="dock-label">سقي ×2</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="clean" title="تنظيف الأعشاب والآفات (+عملات وخبرة)">
-            <span class="dock-emoji">🧹</span>
-            <span class="dock-label">عناية</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="fertilizer" title="استخدام السماد لتسريع النضج">
-            <span class="dock-emoji">🧪</span>
-            <span class="dock-label">سماد</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="harvest" title="حصاد المحاصيل الناضجة">
-            <span class="dock-emoji">🧺</span>
-            <span class="dock-label">حصاد</span>
-          </button>
-        </div>
+    <div id="field-menu" class="field-menu" hidden></div>
 
-        <!-- Farm Buildings / Menus -->
-        <div class="dock-group buildings-group" aria-label="مباني المزرعة">
-          <button type="button" class="dock-btn building-btn" data-open-modal="shop">
-            <span class="dock-emoji">🏪</span>
-            <span class="dock-label">المتجر</span>
-          </button>
-          <button type="button" class="dock-btn building-btn" data-open-modal="barn">
-            <span class="dock-emoji">🏚️</span>
-            <span class="dock-label">الحظيرة</span>
-            <span id="badge-barn" class="notif-badge" hidden>0</span>
-          </button>
-          <button type="button" class="dock-btn building-btn" data-open-modal="kitchen">
-            <span class="dock-emoji">🍳</span>
-            <span class="dock-label">المصانع</span>
-            <span id="badge-kitchen" class="notif-badge" hidden>0</span>
-          </button>
-        </div>
+    <section id="seed-sheet" class="seed-sheet" aria-label="متجر البذور" hidden>
+      <div class="sheet-header">
+        <h2>متجر البذور</h2>
+        <button type="button" class="round-close" data-close-seeds="1" aria-label="إغلاق" data-icon="close"></button>
       </div>
+      <div id="seed-list" class="seed-list"></div>
+    </section>
+
+    <footer class="bottom-dock">
+      <button type="button" class="dock-btn" data-mode="plow">
+        <span class="ico" data-icon="plow"></span><span>حرث</span>
+      </button>
+      <button type="button" class="dock-btn" data-mode="move">
+        <span class="ico" data-icon="move"></span><span>تحريك</span>
+      </button>
+      <button type="button" class="dock-btn" data-open-modal="shop">
+        <span class="ico" data-icon="shop"></span><span>المتجر</span>
+      </button>
+      <button type="button" class="dock-btn" data-open-modal="barn">
+        <span class="ico" data-icon="barn"></span><span>الحظيرة</span>
+        <span id="badge-barn" class="notif-badge" hidden></span>
+      </button>
+      <button type="button" class="dock-btn" data-open-modal="kitchen">
+        <span class="ico" data-icon="factory"></span><span>المصانع</span>
+        <span id="badge-kitchen" class="notif-badge" hidden></span>
+      </button>
     </footer>
   </div>
 

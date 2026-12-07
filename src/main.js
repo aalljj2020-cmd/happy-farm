@@ -30,8 +30,8 @@
       if (!actionResult.ok && actionResult.message) {
         HF.UI.showToast(actionResult.message, 'error');
       } else if (actionResult.ok) {
-        if (actionResult.effect && typeof actionResult.effect.plotIndex === 'number' && actionResult.effect.label) {
-          HF.UI.showPlotPopup(actionResult.effect.plotIndex, actionResult.effect.label, actionResult.effect.type);
+        if (actionResult.effect && typeof actionResult.effect.plotId === 'number' && actionResult.effect.label) {
+          HF.UI.showPlotPopup(actionResult.effect.plotId, actionResult.effect.label, actionResult.effect.type);
         }
         if (actionResult.effect && actionResult.effect.leveledUp) {
           HF.UI.showToast(`🎉 ارتقيت إلى المستوى ${actionResult.effect.newLevel}! حصلت على مكافأة عملات!`, 'success');
@@ -44,6 +44,13 @@
 
   function resetToFreshState() {
     state = HF.State.createInitialState();
+    HF.Storage.saveState(state);
+    HF.UI.renderAll(state);
+  }
+
+  function loadBackup(data) {
+    state = HF.State.sanitizeState(data);
+    HF.State.advanceSimulation(state, Date.now());
     HF.Storage.saveState(state);
     HF.UI.renderAll(state);
   }
@@ -90,6 +97,7 @@
     boot,
     getState,
     resetToFreshState,
+    loadBackup,
   };
 
   if (document.readyState === 'loading') {

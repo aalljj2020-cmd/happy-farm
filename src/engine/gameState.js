@@ -29,18 +29,34 @@
     return `${y}-${m}-${day}`;
   }
 
-  function createPlot(index, unlocked) {
+  /** A field the player placed on the land. status: 'plowed' | 'growing' | 'ready' */
+  function createField(id, gx, gy) {
     return {
-      index,
-      unlocked: Boolean(unlocked),
-      // 'empty' | 'plowed' | 'growing' | 'ready'
-      status: 'empty',
+      id,
+      gx,
+      gy,
+      status: 'plowed',
       cropId: null,
       watered: false,
       issue: null, // null | 'weed' | 'bug'
       issueChecked: false,
       progressSec: 0,
     };
+  }
+
+  /** Upgrades the old fixed-grid plots (v1/v2) to freely placed fields. */
+  function migrateOldPlots(oldPlots) {
+    const unlocked = oldPlots.filter((p) => p && p.unlocked);
+    const fields = unlocked
+      .filter((p) => p.status !== 'empty')
+      .map((p, i) => {
+        const field = createField(i + 1, 1 + (i % 5), 2 + Math.floor(i / 5));
+        ['status', 'cropId', 'watered', 'issue', 'issueChecked', 'progressSec'].forEach((k) => {
+          if (p[k] !== undefined) field[k] = p[k];
+        });
+        return field;
+      });
+    return { fields, paidSlots: Math.max(HF.Data.GAME_CONFIG.FREE_FIELDS, unlocked.length) };
   }
 
   function generateOrder(level, uid, hasWindmill) {
@@ -98,36 +114,7 @@
   }
 
   function createInitialState() {
-    const {
-      TOTAL_PLOTS,
-      INITIAL_UNLOCKED_PLOTS,
-      INITIAL_COINS,
-      INITIAL_GEMS,
-      SAVE_VERSION,
-    } = HF.Data.GAME_CONFIG;
-
-    const plots = [];
-    for (let i = 0; i < TOTAL_PLOTS; i++) {
-      const plot = createPlot(i, i < INITIAL_UNLOCKED_PLOTS);
-      if (i === 0 || i === 1) {
-        plot.status = 'ready';
-        plot.cropId = 'wheat';
-        plot.watered = true;
-        plot.issueChecked = true;
-        plot.progressSec = HF.Data.CROPS.wheat.growSeconds;
-      } else if (i === 2) {
-        // One growing plot with a mild weed to introduce classic farm care
-        plot.status = 'growing';
-        plot.cropId = 'wheat';
-        plot.watered = false;
-        plot.issue = 'weed';
-        plot.issueChecked = true;
-        plot.progressSec = 7;
-      } else if (i === 3) {
-        plot.status = 'plowed';
-      }
-      plots.push(plot);
-    }
+    const { INITIAL_COINS, INITIAL_GEMS, SAVE_VERSION, FREE_FIELDS } = HF.Data.GAME_CONFIG;
 
     const state = {
       version: SAVE_VERSION,
@@ -136,7 +123,8 @@
       gems: INITIAL_GEMS,
       level: 1,
       xp: 0,
-      plots,
+      plots: [], // empty land: the player places fields
+      paidSlots: FREE_FIELDS,
       trees: [],
       animals: [],
       kitchenQueue: [],
@@ -176,7 +164,6 @@
         totalCoinsEarned: 0,
       },
       ui: {
-        activeTool: 'smart', // 'smart' | 'plow' | 'seed' | 'water' | 'fertilizer' | 'clean' | 'harvest'
         selectedSeedId: 'wheat',
         selectedFertId: 'normal',
       },
@@ -207,10 +194,12 @@
     merged.ui = Object.assign({}, base.ui, loaded.ui || {});
     merged.settings = Object.assign({}, base.settings, loaded.settings || {});
 
-    if (!Array.isArray(merged.plots) || merged.plots.length !== HF.Data.GAME_CONFIG.TOTAL_PLOTS) {
-      merged.plots = base.plots;
-    } else {
-      merged.plots = merged.plots.map((p, idx) => Object.assign(createPlot(idx, idx < 9), p));
+    if (!Array.isArray(merged.plots)) {
+      merged.plots = [];
+    } else if (merged.plots.some((p) => !p || p.gx === undefined)) {
+      const migrated = migrateOldPlots(merged.plots);
+      merged.plots = migrated.fields;
+      merged.paidSlots = migrated.paidSlots;
     }
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
@@ -340,6 +329,14 @@
     return Math.ceil(remainingProgress / speed);
   }
 
+  /** Day (1..7) the next claim gives. Missing a day restarts the streak. */
+  function getNextDailyDay(state, nowMs) {
+    const d = new Date(nowMs || Date.now());
+    d.setDate(d.getDate() - 1);
+    const keptStreak = state.daily.lastClaimDayKey === getLocalDayKey(d.getTime());
+    return keptStreak ? ((state.daily.streak || 0) % HF.Data.DAILY_REWARDS.length) + 1 : 1;
+  }
+
   function canClaimDailyReward(state, nowMs) {
     const today = getLocalDayKey(nowMs);
     return state.daily.lastClaimDayKey !== today;
@@ -355,5 +352,7 @@
     generateOrder,
     refillOrders,
     canClaimDailyReward,
+    getNextDailyDay,
+    createField,
   };
 })(window.HappyFarm = window.HappyFarm || {});

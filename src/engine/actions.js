@@ -31,43 +31,62 @@
     return true;
   }
 
-  function interactWithPlot(state, plotIndex, tool, silentIfNoop) {
-    const plot = state.plots[plotIndex];
+  function getField(state, id) {
+    return state.plots.find((p) => p.id === id);
+  }
+
+  function getFieldAt(state, gx, gy) {
+    return state.plots.find((p) => p.gx === gx && p.gy === gy);
+  }
+
+  function isOnLand(gx, gy) {
+    const size = HF.Data.GAME_CONFIG.LAND_SIZE;
+    return gx >= 0 && gy >= 0 && gx < size && gy < size;
+  }
+
+  /** Coins needed for the next field (0 while the player still has free slots). */
+  function getNextFieldCost(state) {
+    const count = state.plots.length;
+    if (count < state.paidSlots) return 0;
+    return HF.Data.PLOT_UNLOCK_COSTS[count] || 500;
+  }
+
+  function placeField(state, gx, gy) {
+    if (!isOnLand(gx, gy) || getFieldAt(state, gx, gy)) return { ok: false };
+    if (state.plots.length >= HF.Data.GAME_CONFIG.MAX_FIELDS) {
+      return fail(`وصلت الحد الأقصى (${HF.Data.GAME_CONFIG.MAX_FIELDS} حقل).`, state);
+    }
+    const cost = getNextFieldCost(state);
+    if (state.coins < cost) return fail(`تحتاج ${cost} عملة لحرث حقل جديد.`, state);
+
+    state.coins -= cost;
+    const id = state.plots.reduce((max, p) => Math.max(max, p.id), 0) + 1;
+    state.plots.push(HF.State.createField(id, gx, gy));
+    state.paidSlots = Math.max(state.paidSlots, state.plots.length);
+    state.stats.plowedCount += 1;
+    HF.Audio.play('plow', state.settings);
+    return { ok: true, effect: { type: 'plow', plotId: id, label: cost ? `-${cost} عملة` : 'تم الحرث' } };
+  }
+
+  function moveField(state, id, gx, gy) {
+    const field = getField(state, id);
+    if (!field || !isOnLand(gx, gy)) return { ok: false };
+    if (getFieldAt(state, gx, gy)) return fail('المكان مشغول، اختر مكاناً فاضياً.', state);
+    field.gx = gx;
+    field.gy = gy;
+    HF.Audio.play('tap', state.settings);
+    return { ok: true };
+  }
+
+  function interactWithPlot(state, plotId, tool, silentIfNoop) {
+    const plot = getField(state, plotId);
     if (!plot) return { ok: false };
-
-    if (!plot.unlocked) {
-      if (silentIfNoop) return { ok: false };
-      return unlockPlot(state, plotIndex);
-    }
-
-    let resolvedTool = tool || state.ui.activeTool || 'smart';
-    if (resolvedTool === 'smart') {
-      if (plot.status === 'empty') resolvedTool = 'plow';
-      else if (plot.status === 'plowed') resolvedTool = 'seed';
-      else if (plot.status === 'growing' && plot.issue) resolvedTool = 'clean';
-      else if (plot.status === 'growing' && !plot.watered) resolvedTool = 'water';
-      else if (plot.status === 'ready') resolvedTool = 'harvest';
-      else return { ok: false };
-    }
+    const resolvedTool = tool;
 
     switch (resolvedTool) {
-      case 'plow':
-        if (plot.status !== 'empty') {
-          return silentIfNoop ? { ok: false } : fail('هذه القطعة محروثة أو مزروعة بالفعل.', state);
-        }
-        plot.status = 'plowed';
-        plot.cropId = null;
-        plot.watered = false;
-        plot.issue = null;
-        plot.issueChecked = false;
-        plot.progressSec = 0;
-        state.stats.plowedCount += 1;
-        HF.Audio.play('plow', state.settings);
-        return { ok: true, effect: { type: 'plow', plotIndex, label: 'تم الحرث' } };
-
       case 'seed': {
         if (plot.status !== 'plowed') {
-          return silentIfNoop ? { ok: false } : fail('احرث الأرض أولاً قبل الزراعة!', state);
+          return silentIfNoop ? { ok: false } : fail('هذا الحقل مزروع بالفعل.', state);
         }
         const seedId = state.ui.selectedSeedId || 'wheat';
         const crop = HF.Data.CROPS[seedId];
@@ -101,7 +120,7 @@
           ok: true,
           effect: {
             type: 'plant',
-            plotIndex,
+            plotId,
             label: cost > 0 ? `-${cost} 🪙` : 'بذرة مجانية!',
           },
         };
@@ -124,7 +143,7 @@
           ok: true,
           effect: {
             type: 'water',
-            plotIndex,
+            plotId,
             label: bonusXp ? `سرعة ×2 💧 +${bonusXp}XP` : 'سرعة ×2 💧',
           },
         };
@@ -145,7 +164,7 @@
           ok: true,
           effect: {
             type: 'clean',
-            plotIndex,
+            plotId,
             label: (wasBug ? '🐛 تمت الإزالة' : '🌿 نُظّفت') + ' +4🪙 +3XP',
             leveledUp: xpRes.leveledUp,
             newLevel: xpRes.newLevel,
@@ -175,7 +194,7 @@
           HF.Audio.play('harvest', state.settings);
           return {
             ok: true,
-            effect: { type: 'fertilizer', plotIndex, label: '✨ نضج فوري!' },
+            effect: { type: 'fertilizer', plotId, label: '✨ نضج فوري!' },
           };
         }
 
@@ -188,7 +207,7 @@
         HF.Audio.play('plant', state.settings);
         return {
           ok: true,
-          effect: { type: 'fertilizer', plotIndex, label: '🧪 تسريع 50%' },
+          effect: { type: 'fertilizer', plotId, label: '🧪 تسريع 50%' },
         };
       }
 
@@ -222,7 +241,7 @@
           ok: true,
           effect: {
             type: 'harvest',
-            plotIndex,
+            plotId,
             label: `+${crop.harvestYield} ${crop.name} | +${crop.xp + extraXp} XP`,
             leveledUp: xpResult.leveledUp,
             newLevel: xpResult.newLevel,
@@ -233,24 +252,6 @@
       default:
         return { ok: false };
     }
-  }
-
-  function unlockPlot(state, plotIndex) {
-    const plot = state.plots[plotIndex];
-    if (!plot || plot.unlocked) return { ok: false };
-    const cost = HF.Data.PLOT_UNLOCK_COSTS[plotIndex] || 500;
-    if (state.coins < cost) {
-      return fail(`تحتاج ${cost} عملة لتوسيع المزرعة وفتح هذه القطعة.`, state);
-    }
-    state.coins -= cost;
-    plot.unlocked = true;
-    plot.status = 'empty';
-    HF.Audio.play('coin', state.settings);
-    return {
-      ok: true,
-      message: `تم فتح قطعة أرض جديدة! (-${cost} 🪙)`,
-      effect: { type: 'unlock', plotIndex, label: 'أرض جديدة!' },
-    };
   }
 
   function buyFertilizer(state, fertId) {
@@ -524,7 +525,7 @@
       return fail('استلمت هدية اليوم بالفعل! عُد غداً.', state);
     }
     const today = HF.State.getLocalDayKey(now);
-    const nextStreak = ((state.daily.streak || 0) % HF.Data.DAILY_REWARDS.length) + 1;
+    const nextStreak = HF.State.getNextDailyDay(state, now);
     const reward = HF.Data.DAILY_REWARDS[nextStreak - 1];
 
     state.daily.lastClaimDayKey = today;
@@ -553,6 +554,13 @@
     if (now - lastAt < cooldownMs) {
       const rem = Math.ceil((cooldownMs - (now - lastAt)) / 1000);
       return fail(`يرجى الانتظار ${rem} ثانية قبل تكرار هذا الإجراء عند ${neighbor.name}.`, state);
+    }
+
+    if (mode === 'steal') {
+      const item = HF.Data.getItemInfo(neighbor.stealItem);
+      if (item && state.level < item.unlockLevel) {
+        return fail(`تقدر تخطف ${item.name} من المستوى ${item.unlockLevel}.`, state);
+      }
     }
 
     state.neighborCooldowns[neighborId] = entry;
@@ -586,7 +594,10 @@
 
   HF.Actions = {
     interactWithPlot,
-    unlockPlot,
+    placeField,
+    moveField,
+    getFieldAt,
+    getNextFieldCost,
     buyFertilizer,
     buyTree,
     harvestTree,
