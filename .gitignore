@@ -1,0 +1,19 @@
+# Dependencies & build outputs (for future Vite / Capacitor / Android APK builds)
+node_modules/
+dist/
+build/
+.vite/
+
+# Capacitor / Android / iOS native build artifacts (when added later)
+android/app/build/
+android/.gradle/
+android/local.properties
+ios/App/Pods/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.zip

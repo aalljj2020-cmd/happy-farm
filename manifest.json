@@ -1,0 +1,20 @@
+{
+  "name": "المزرعة السعيدة - Happy Farm",
+  "short_name": "المزرعة السعيدة",
+  "description": "لعبة مزرعة تفاعلية تعمل في المتصفح ومهيأة للتحويل إلى تطبيق أندرويد APK.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#dff3c8",
+  "theme_color": "#4f8f3c",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

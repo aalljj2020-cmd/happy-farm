@@ -1,0 +1,10 @@
+{
+  "appId": "com.happyfarm.game",
+  "appName": "المزرعة السعيدة",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#dff3c8"
+  }
+}
