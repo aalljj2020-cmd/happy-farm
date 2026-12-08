@@ -1,5 +1,5 @@
-/* Happy Farm — draggable, pinch/scroll zoom camera */
-(function () {
+/* Fixed-world farm camera. The world stays still; only this viewport transform changes. */
+(function (HF) {
   'use strict';
   function init() {
     const viewport = document.getElementById('farm-viewport');
@@ -8,54 +8,107 @@
     const plus = document.getElementById('farm-zoom-in');
     const minus = document.getElementById('farm-zoom-out');
     const reset = document.getElementById('farm-zoom-reset');
+    const toggle = document.getElementById('farm-camera-toggle');
+    const hint = document.getElementById('farm-camera-hint');
     if (!viewport || !camera) return;
-    let scale = 1, x = 0, y = 0, pointers = new Map(), start = null, pinchStart = null;
+
+    let enabled = false, scale = 1, x = 0, y = 0;
+    let pointers = new Map(), gesture = null, pinchStart = null;
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
     function paint() {
       camera.style.transform = 'translate(calc(-50% + ' + x + 'px), calc(-50% + ' + y + 'px)) scale(' + scale + ')';
       if (label) label.textContent = Math.round(scale * 100) + '%';
     }
-    function zoom(next) { scale = clamp(next, .62, 1.85); paint(); }
-    plus && plus.addEventListener('click', () => zoom(scale + .15));
-    minus && minus.addEventListener('click', () => zoom(scale - .15));
-    reset && reset.addEventListener('click', () => { scale = 1; x = 0; y = 0; paint(); });
-    viewport.addEventListener('wheel', e => { e.preventDefault(); zoom(scale + (e.deltaY < 0 ? .1 : -.1)); }, {passive:false});
+    function zoom(next) { scale = clamp(next, .55, 2); paint(); }
+    function setMode(next) {
+      enabled = Boolean(next);
+      viewport.classList.toggle('camera-enabled', enabled);
+      if (toggle) {
+        toggle.classList.toggle('active', enabled);
+        toggle.setAttribute('aria-pressed', String(enabled));
+        toggle.textContent = enabled ? '✓' : '↔';
+        toggle.title = enabled ? 'إيقاف تحريك الكاميرا' : 'تفعيل تحريك الكاميرا';
+      }
+      if (hint) hint.textContent = enabled
+        ? 'وضع الكاميرا: اسحب بإصبع واحد للتحريك، وبإصبعين للتقريب والتبعيد. انقر على الحقول للتفاعل.'
+        : 'فعّل زر السهم لتحريك الكاميرا. في الوضع العادي اسحب على قطع الحقول للتفاعل.';
+    }
+
+    if (toggle) toggle.addEventListener('click', () => setMode(!enabled));
+    if (plus) plus.addEventListener('click', () => zoom(scale + .15));
+    if (minus) minus.addEventListener('click', () => zoom(scale - .15));
+    if (reset) reset.addEventListener('click', () => { scale = 1; x = 0; y = 0; paint(); });
+
+    viewport.addEventListener('wheel', e => {
+      if (!enabled) return;
+      e.preventDefault();
+      zoom(scale + (e.deltaY < 0 ? .1 : -.1));
+    }, { passive: false });
+
     viewport.addEventListener('pointerdown', e => {
-      if (e.target.closest('[data-plot-index],button')) return;
+      if (!enabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
       viewport.setPointerCapture(e.pointerId);
-      pointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
-      if (pointers.size === 1) start = {x:e.clientX,y:e.clientY, ox:x, oy:y};
-      if (pointers.size === 2) {
-        const pts = [...pointers.values()];
-        pinchStart = {distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y), scale};
-        start = null;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      viewport.dataset.cameraMoved = '0';
+      if (pointers.size === 1) {
+        gesture = { x: e.clientX, y: e.clientY, ox: x, oy: y, moved: false };
+        pinchStart = null;
+      } else if (pointers.size === 2) {
+        const pts = Array.from(pointers.values());
+        pinchStart = { distance: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), scale: scale };
+        gesture = null;
       }
       viewport.classList.add('is-panning');
     });
+
     viewport.addEventListener('pointermove', e => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if (!enabled || !pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2 && pinchStart) {
-        const pts=[...pointers.values()];
-        const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-        zoom(pinchStart.scale * d / Math.max(1,pinchStart.distance));
-      } else if (start) {
-        x=start.ox+(e.clientX-start.x); y=start.oy+(e.clientY-start.y); paint();
+        const pts = Array.from(pointers.values());
+        const distance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        zoom(pinchStart.scale * distance / Math.max(1, pinchStart.distance));
+      } else if (gesture) {
+        const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+        if (Math.hypot(dx, dy) > 4) {
+          gesture.moved = true;
+          viewport.dataset.cameraMoved = '1';
+        }
+        if (gesture.moved) {
+          x = gesture.ox + dx;
+          y = gesture.oy + dy;
+          paint();
+        }
       }
     });
+
     function end(e) {
+      if (!pointers.has(e.pointerId)) return;
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchStart = null;
-      if (!pointers.size) { start=null; viewport.classList.remove('is-panning'); }
-      else {
-        const p=[...pointers.values()][0];
-        start={x:p.x,y:p.y,ox:x,oy:y};
+      if (!pointers.size) {
+        gesture = null;
+        viewport.classList.remove('is-panning');
+      } else {
+        const point = Array.from(pointers.values())[0];
+        gesture = { x: point.x, y: point.y, ox: x, oy: y, moved: true };
+        viewport.dataset.cameraMoved = '1';
       }
     }
-    viewport.addEventListener('pointerup',end);
-    viewport.addEventListener('pointercancel',end);
+    viewport.addEventListener('pointerup', end);
+    viewport.addEventListener('pointercancel', end);
+    setMode(false);
     paint();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',init);
+
+  HF.Camera = {
+    isEnabled: function () {
+      const viewport = document.getElementById('farm-viewport');
+      return Boolean(viewport && viewport.classList.contains('camera-enabled'));
+    }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-})();
+})(window.HappyFarm = window.HappyFarm || {});
