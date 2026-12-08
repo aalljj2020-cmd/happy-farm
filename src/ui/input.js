@@ -245,7 +245,10 @@
           if (pendingPlacement.moving && movingEntity) {
             if (movingEntity.type === 'plot') {
               const plot = state.plots.find(p => p.index === movingEntity.index);
-              if (plot) { plot.x = point.x; plot.y = point.y; }
+              const blocked = state.plots.some(p => p.index !== movingEntity.index &&
+                Math.abs(point.x - p.x) / 26.5 + Math.abs(point.y - p.y) / 14.5 < 2.12);
+              if (plot && !blocked) { plot.x = point.x; plot.y = point.y; }
+              else if (plot) HF.UI.showToast('المكان قريب من قطعة حرث أخرى.', 'info');
             } else {
               const tree = state.trees.find(t => t.uid === movingEntity.uid);
               const blocked = state.trees.some(t => t.uid !== movingEntity.uid &&
@@ -348,9 +351,19 @@
         if (action === 'harvest') result = HF.Actions.interactWithPlot(state, Number(contextBtn.dataset.plotIndex), 'harvest', false);
         if (action === 'tree-harvest') result = HF.Actions.harvestTree(state, contextBtn.dataset.treeUid);
         if (action === 'tree-care') {
-          HF.UI.showToast('الشجرة تنمو تلقائياً، انتظر حتى تثمر.', 'info');
-          state.ui.contextTarget = null;
-          onStateChanged();
+          const tree = state.trees.find(t => t.uid === contextBtn.dataset.treeUid);
+          const def = tree && HF.Data.TREES[tree.typeId];
+          if (tree && def && tree.status === 'growing' && !tree.cared) {
+            tree.progressSec = Math.min(def.produceSeconds, (tree.progressSec || 0) + def.produceSeconds * .15);
+            tree.cared = true;
+            if (tree.progressSec >= def.produceSeconds) tree.status = 'ready';
+            state.ui.contextTarget = null;
+            onStateChanged({ ok: true, message: 'تمت العناية بالشجرة وتسريع نموها.' });
+          } else {
+            HF.UI.showToast('تمت العناية بهذه الشجرة مسبقاً.', 'info');
+            state.ui.contextTarget = null;
+            onStateChanged();
+          }
           return;
         }
         state.ui.contextTarget = null;
