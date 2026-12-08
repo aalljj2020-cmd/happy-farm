@@ -251,7 +251,7 @@
               const blocked = state.trees.some(t => t.uid !== movingEntity.uid &&
                 Math.hypot((point.x - t.x) / 56, (point.y - t.y) / 32) < 3);
               if (tree && !blocked) { tree.x = point.x; tree.y = point.y; }
-              else if (tree && !blocked) { tree.x = point.x; tree.y = point.y; }
+              else if (tree) HF.UI.showToast('اترك ثلاث بلوكات على الأقل بين كل شجرتين.', 'info');
             }
             state.ui.contextTarget = null;
             onStateChanged({ ok: true, message: 'تم نقل العنصر.' });
@@ -264,6 +264,7 @@
       }
 
       if (!cameraTap || cameraTap.pointerId !== e.pointerId) return;
+      const state = getState();
       const viewport = document.getElementById('farm-viewport');
       const moved = viewport && viewport.dataset.cameraMoved === '1';
       const releasedIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
