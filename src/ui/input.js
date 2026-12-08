@@ -295,7 +295,15 @@
     }
 
     window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointercancel', (e) => {
+      if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
+        pendingPlacement = null;
+        movingEntity = null;
+        const ghost = farmGrid.querySelector('.placement-ghost');
+        if (ghost) ghost.remove();
+      }
+      endDrag();
+    });
 
     farmGrid.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -404,12 +412,16 @@
 
       const buyFertBtn = e.target.closest('[data-buy-fert]');
       if (buyFertBtn) {
+        state.ui.activeTool = 'fertilizer';
+        state.ui.selectedFertId = buyFertBtn.dataset.buyFert;
         onStateChanged(HF.Actions.buyFertilizer(state, buyFertBtn.dataset.buyFert));
         return;
       }
 
       const buyTreeBtn = e.target.closest('[data-buy-tree]');
       if (buyTreeBtn) {
+        state.ui.activeTool = 'tree';
+        state.ui.selectedTreeId = buyTreeBtn.dataset.buyTree;
         onStateChanged(HF.Actions.buyTree(state, buyTreeBtn.dataset.buyTree));
         return;
       }
