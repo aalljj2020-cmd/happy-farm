@@ -314,6 +314,7 @@
     const xpResult = HF.State.addXp(state, def.xp);
     tree.status = 'growing';
     tree.progressSec = 0;
+    tree.cared = false;
 
     HF.Audio.play(xpResult.leveledUp ? 'levelup' : 'harvest', state.settings);
     return {
