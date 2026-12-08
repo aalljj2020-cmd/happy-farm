@@ -1,0 +1,29 @@
+// Happy Farm - PRODUCTS + DECOR + ICONS
+const PRODUCT_IMAGES = {
+  egg: "images/products/product_egg.png",
+  milk: "images/products/product_milk.png",
+  honey: "images/products/product_honey.png",
+  bread: "images/products/product_bread.png",
+  cheese: "images/products/product_cheese.png",
+  wool: "images/products/product_wool.png",
+  flour: "images/products/product_flour.png",
+  carrot_cake: "images/products/product_carrot_cake.png",
+  tomato_juice: "images/products/product_tomato_juice.png",
+  strawberry_jam: "images/products/product_strawberry_jam.png",
+  pumpkin_pie: "images/products/product_pumpkin_pie.png",
+  popcorn: "images/products/product_popcorn.png",
+};
+const DECOR_IMAGES = {
+  scarecrow: "images/decor/decor_scarecrow.png",
+  well: "images/decor/decor_well.png",
+  windmill: "images/decor/decor_windmill.png",
+  doghouse: "images/decor/decor_doghouse.png",
+};
+const ICON_IMAGES = {
+  coin: "images/icons/icon_coin.png",
+  gem: "images/icons/icon_gem.png",
+  water: "images/icons/icon_water.png",
+  weed: "images/icons/icon_weed.png",
+  bug: "images/icons/icon_bug.png",
+  gift: "images/icons/icon_gift.png",
+};

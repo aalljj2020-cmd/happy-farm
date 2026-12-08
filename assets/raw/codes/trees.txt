@@ -1,0 +1,27 @@
+// Happy Farm - TREES - انسخ هذا الكود
+// كل شجرة لها 4 مراحل مثل المحاصيل
+const TREE_IMAGES = {
+  apple_tree_25: "images/trees/apple_tree_25.png",
+  apple_tree_50: "images/trees/apple_tree_50.png",
+  apple_tree_75: "images/trees/apple_tree_75.png",
+  apple_tree_100: "images/trees/apple_tree_100.png",
+  orange_tree_25: "images/trees/orange_tree_25.png",
+  orange_tree_50: "images/trees/orange_tree_50.png",
+  orange_tree_75: "images/trees/orange_tree_75.png",
+  orange_tree_100: "images/trees/orange_tree_100.png",
+  lemon_tree_25: "images/trees/lemon_tree_25.png",
+  lemon_tree_50: "images/trees/lemon_tree_50.png",
+  lemon_tree_75: "images/trees/lemon_tree_75.png",
+  lemon_tree_100: "images/trees/lemon_tree_100.png",
+  olive_tree_25: "images/trees/olive_tree_25.png",
+  olive_tree_50: "images/trees/olive_tree_50.png",
+  olive_tree_75: "images/trees/olive_tree_75.png",
+  olive_tree_100: "images/trees/olive_tree_100.png",
+};
+
+function getTreeImage(tree, progress){
+  if(progress < 0.35) return TREE_IMAGES[tree+'_25'];
+  if(progress < 0.65) return TREE_IMAGES[tree+'_50'];
+  if(progress < 0.95) return TREE_IMAGES[tree+'_75'];
+  return TREE_IMAGES[tree+'_100'];
+}

@@ -1,0 +1,49 @@
+// Happy Farm - CROPS - انسخ هذا الكود في ملفك
+// كل محصول له 4 صور حسب النمو
+const CROP_IMAGES = {
+  wheat_25: "images/crops/wheat_25.png",
+  wheat_50: "images/crops/wheat_50.png",
+  wheat_75: "images/crops/wheat_75.png",
+  wheat_100: "images/crops/wheat_100.png",
+  corn_25: "images/crops/corn_25.png",
+  corn_50: "images/crops/corn_50.png",
+  corn_75: "images/crops/corn_75.png",
+  corn_100: "images/crops/corn_100.png",
+  carrot_25: "images/crops/carrot_25.png",
+  carrot_50: "images/crops/carrot_50.png",
+  carrot_75: "images/crops/carrot_75.png",
+  carrot_100: "images/crops/carrot_100.png",
+  tomato_25: "images/crops/tomato_25.png",
+  tomato_50: "images/crops/tomato_50.png",
+  tomato_75: "images/crops/tomato_75.png",
+  tomato_100: "images/crops/tomato_100.png",
+  strawberry_25: "images/crops/strawberry_25.png",
+  strawberry_50: "images/crops/strawberry_50.png",
+  strawberry_75: "images/crops/strawberry_75.png",
+  strawberry_100: "images/crops/strawberry_100.png",
+  eggplant_25: "images/crops/eggplant_25.png",
+  eggplant_50: "images/crops/eggplant_50.png",
+  eggplant_75: "images/crops/eggplant_75.png",
+  eggplant_100: "images/crops/eggplant_100.png",
+  sunflower_25: "images/crops/sunflower_25.png",
+  sunflower_50: "images/crops/sunflower_50.png",
+  sunflower_75: "images/crops/sunflower_75.png",
+  sunflower_100: "images/crops/sunflower_100.png",
+  pumpkin_25: "images/crops/pumpkin_25.png",
+  pumpkin_50: "images/crops/pumpkin_50.png",
+  pumpkin_75: "images/crops/pumpkin_75.png",
+  pumpkin_100: "images/crops/pumpkin_100.png",
+  watermelon_25: "images/crops/watermelon_25.png",
+  watermelon_50: "images/crops/watermelon_50.png",
+  watermelon_75: "images/crops/watermelon_75.png",
+  watermelon_100: "images/crops/watermelon_100.png",
+};
+
+// كيف تختار الصورة حسب نسبة النمو progress من 0 الى 1
+function getCropImage(crop, progress){
+  if(progress < 0.35) return CROP_IMAGES[crop+'_25'];
+  if(progress < 0.65) return CROP_IMAGES[crop+'_50'];
+  if(progress < 0.95) return CROP_IMAGES[crop+'_75'];
+  return CROP_IMAGES[crop+'_100'];
+}
+// مثال: <img src="" id="cropImg">  ثم  document.getElementById('cropImg').src = getCropImage('wheat', 0.7);

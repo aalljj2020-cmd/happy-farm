@@ -1,0 +1,6 @@
+1- فك ضغط الملف
+2- حط مجلد images جنب index.html
+3- انسخ محتوى crops.txt و trees.txt و animals.txt و products.txt في ملفك داخل <script>
+4- استخدم <img src="images/crops/wheat_100.png"> لعرض اي صورة
+5- للنمو استخدم getCropImage('wheat', progress) و getTreeImage('apple_tree', progress)
+6- للحيوانات استخدم getAnimalImage('cow','fed') او ('cow','ready')

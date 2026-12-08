@@ -1,0 +1,15 @@
+// Happy Farm - ANIMALS
+// لكل حيوان صورتين: بعد التغذية fed و لما ينتج ready
+const ANIMAL_IMAGES = {
+  chicken_fed: "images/animals/chicken_fed.png",
+  chicken_ready: "images/animals/chicken_ready.png",
+  cow_fed: "images/animals/cow_fed.png",
+  cow_ready: "images/animals/cow_ready.png",
+  sheep_fed: "images/animals/sheep_fed.png",
+  sheep_ready: "images/animals/sheep_ready.png",
+  bee_fed: "images/animals/bee_fed.png",
+  bee_ready: "images/animals/bee_ready.png",
+};
+function getAnimalImage(animal, state){ // state = 'fed' او 'ready'
+  return ANIMAL_IMAGES[animal + '_' + state];
+}
