@@ -147,7 +147,7 @@
     const html = state.plots.map((plot) => {
       const row = Math.floor(plot.index / boardSize);
       const col = plot.index % boardSize;
-      const position = `left:calc((${col - row + boardSize - 2}) * var(--iso-half-w));top:calc(${row + col} * var(--iso-half-h));`;
+      const position = `left:calc((${col - row + boardSize - 1}) * var(--iso-half-w));top:calc(${row + col} * var(--iso-half-h));`;
       if (!plot.unlocked) return `<button type="button" class="plot-tile locked" style="${position}" data-plot-index="${plot.index}" aria-label="أرض مقفلة - انقر لتوسعة المزرعة"><span class="plot-lock-icon">🔒</span></button>`;
       if (plot.status === 'empty') return `<div class="plot-tile empty" style="${position}" data-plot-index="${plot.index}" role="button" tabindex="0" aria-label="أرض عشبية - انقر للحرث"><span class="grass-tuft" aria-hidden="true">🌿</span></div>`;
       if (plot.status === 'plowed') return `<div class="plot-tile plowed" style="${position}" data-plot-index="${plot.index}" role="button" tabindex="0" aria-label="أرض محروثة - جاهزة للزراعة"><span class="plowed-hint">+ ازرع</span></div>`;
