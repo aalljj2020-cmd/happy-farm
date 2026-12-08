@@ -1358,3 +1358,18 @@ body {
   .farm-board-card { padding: 8px; }
   .gesture-tip { display: none; }
 }
+
+
+/* Fixed isometric-style field: 16x16 unlocked, expansion land to bottom/right */
+.farm-grid{display:grid;grid-template-columns:repeat(20,38px);grid-auto-rows:27px;gap:0;width:max-content;max-width:none;padding:22px;margin:0;border-radius:18px;background:linear-gradient(145deg,#82c95a,#4f9d35);border:3px solid #397d2a;}
+.plot-tile{width:42px;height:30px;min-width:42px;box-sizing:border-box;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);padding:2px;overflow:hidden;transition:filter .12s ease;}
+.plot-tile:active{transform:none;filter:brightness(1.15);}
+.plot-tile.empty{background:linear-gradient(180deg,#a4e276,#6bb84b);border:0;}
+.plot-tile.plowed,.plot-tile.growing,.plot-tile.ready{border:0;}
+.plot-tile.locked{background:repeating-linear-gradient(135deg,#376d2d 0 5px,#285823 5px 10px);border:0;color:#d6e8bd;}
+.plot-tile.locked .plot-lock-icon{font-size:10px;opacity:.8;}
+.plot-lock-cost{display:none;}
+.plot-tile .plot-art .art-svg{width:70%;height:70%;}
+.plot-tile .plot-crop-name,.plot-tile .plot-timer,.plot-tile .plot-harvest-hint{font-size:7px;}
+.farm-viewport{overflow:hidden;}.farm-camera{width:max-content;}
+@media(max-width:600px){.farm-grid{grid-template-columns:repeat(20,32px);grid-auto-rows:23px;padding:16px;}.plot-tile{width:36px;height:26px;min-width:36px;}}
