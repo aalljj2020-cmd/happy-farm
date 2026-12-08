@@ -41,13 +41,8 @@
       return Number.isInteger(idx) ? idx : null;
     }
 
-    function placePlotAtPoint(clientX, clientY, silent) {
+    function worldPointAt(clientX, clientY) {
       const state = getState();
-      const tool = state.ui.activeTool || 'smart';
-      if (tool !== 'smart' && tool !== 'plow') {
-        if (!silent) HF.UI.showToast('اختر أداة الحرث أولاً لوضع قطعة حقل جديدة.', 'info');
-        return null;
-      }
       const rect = farmGrid.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
       const size = state.boardSize || 16;
@@ -55,21 +50,87 @@
       const x = (clientX - rect.left) * worldWidth / rect.width;
       const y = (clientY - rect.top) * worldHeight / rect.height;
       const insetX = worldWidth / 2 - 28, insetY = worldHeight / 2 - 16;
-      if (insetX <= 0 || insetY <= 0 ||
-          Math.abs(x - worldWidth / 2) / insetX + Math.abs(y - worldHeight / 2) / insetY > 1) return null;
-      const tooClose = state.plots.some(plot => Number.isFinite(plot.x) && Number.isFinite(plot.y) &&
-        Math.abs(x - plot.x) / 26.5 + Math.abs(y - plot.y) / 14.5 < 2.12);
+      const inside = insetX > 0 && insetY > 0 &&
+        Math.abs(x - worldWidth / 2) / insetX + Math.abs(y - worldHeight / 2) / insetY <= 1;
+      return { x, y, inside };
+    }
+
+    function renderPlacementGhost(clientX, clientY) {
+      const state = getState();
+      const tool = state.ui.activeTool || 'smart';
+      const point = worldPointAt(clientX, clientY);
+      let ghost = farmGrid.querySelector('.placement-ghost');
+      if (!point || !point.inside || !['plow','smart','tree','move'].includes(tool)) {
+        if (ghost) ghost.remove();
+        return;
+      }
+      if (!ghost) {
+        ghost = document.createElement('div');
+        ghost.className = 'placement-ghost';
+        farmGrid.appendChild(ghost);
+      }
+      let icon = tool === 'tree'
+        ? HF.Art.getItemSvg(state.ui.selectedTreeId || 'apple_tree')
+        : tool === 'move' ? '✋' : '🪓';
+      ghost.innerHTML = icon;
+      ghost.className = 'placement-ghost ' + tool;
+      ghost.style.left = (point.x - 28) + 'px';
+      ghost.style.top = (point.y - 16) + 'px';
+      ghost.dataset.valid = '1';
+    }
+
+    function placePlotAtPoint(clientX, clientY, silent) {
+      const state = getState();
+      const tool = state.ui.activeTool || 'smart';
+      const point = worldPointAt(clientX, clientY);
+      if (!point || !point.inside) return null;
+      const x = point.x, y = point.y;
+
+      if (tool === 'tree') {
+        const treeTypeId = state.ui.selectedTreeId;
+        const count = (state.treeInventory && state.treeInventory[treeTypeId]) || 0;
+        if (!treeTypeId || count <= 0) {
+          if (!silent) HF.UI.showToast('اشترِ كيس شتلة من المتجر أولاً.', 'info');
+          return null;
+        }
+        if (state.trees.length >= HF.Data.GAME_CONFIG.MAX_TREES) {
+          if (!silent) HF.UI.showToast('وصلت للحد الأقصى للأشجار.', 'error');
+          return null;
+        }
+        const tooClose = state.trees.some(tree =>
+          Math.hypot((x - tree.x) / 56, (y - tree.y) / 32) < 3
+        );
+        if (tooClose) {
+          if (!silent) HF.UI.showToast('اترك ثلاث بلوكات على الأقل بين كل شجرتين.', 'info');
+          return null;
+        }
+        state.treeInventory[treeTypeId] = count - 1;
+        state.trees.push({
+          uid: 'tree_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+          typeId: treeTypeId, x, y, status: 'growing', progressSec: 0
+        });
+        state.ui.contextTarget = null;
+        onStateChanged({ ok: true, message: 'تم غرس الشجرة في المزرعة.' });
+        return 'tree';
+      }
+
+      if (tool !== 'smart' && tool !== 'plow') return null;
+      const tooClose = state.plots.some(plot =>
+        Number.isFinite(plot.x) && Number.isFinite(plot.y) &&
+        Math.abs(x - plot.x) / 26.5 + Math.abs(y - plot.y) / 14.5 < 2.12
+      );
       if (tooClose) {
         if (!silent) HF.UI.showToast('اترك مسافة بسيطة بين قطع الحرث.', 'info');
         return null;
       }
       const plot = {
         index: state.plots.length, x, y, unlocked: true, status: 'empty',
-        cropId: null, watered: false, issue: null, issueChecked: false, progressSec: 0
+        cropId: null, watered: false, issue: null, issueChecked: true, progressSec: 0
       };
       state.plots.push(plot);
-      const result = HF.Actions.interactWithPlot(state, plot.index, tool, false);
+      const result = HF.Actions.interactWithPlot(state, plot.index, 'plow', false);
       if (result.ok) {
+        state.ui.contextTarget = null;
         onStateChanged(result);
         return plot.index;
       }
@@ -78,46 +139,134 @@
       return null;
     }
 
+    function getTreeAtPoint(clientX, clientY) {
+      const el = document.elementFromPoint(clientX, clientY);
+      const tree = el && el.closest('[data-tree-uid]');
+      return tree ? tree.dataset.treeUid : null;
+    }
+
+    function showPlotContext(index) {
+      const state = getState();
+      state.ui.contextTarget = { type: 'plot', index };
+      onStateChanged();
+    }
+
+    let pendingPlacement = null;
+    let movingEntity = null;
+
     farmGrid.addEventListener('pointerdown', (e) => {
       if (HF.Camera && HF.Camera.isEnabled()) {
-        cameraTap = { pointerId: e.pointerId, plotIndex: getPlotIndexAtPoint(e.clientX, e.clientY) };
+        cameraTap = {
+          pointerId: e.pointerId,
+          plotIndex: getPlotIndexAtPoint(e.clientX, e.clientY),
+          treeUid: getTreeAtPoint(e.clientX, e.clientY)
+        };
         return;
       }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      let idx = getPlotIndexAtPoint(e.clientX, e.clientY);
-      isDraggingPlots = true;
-      visitedDuringDrag.clear();
-      if (idx === null) {
-        idx = placePlotAtPoint(e.clientX, e.clientY, false);
-        if (idx === null) { isDraggingPlots = false; return; }
-      } else {
-        applyPlotAction(idx, false);
+      const state = getState();
+      const tool = state.ui.activeTool || 'smart';
+      const idx = getPlotIndexAtPoint(e.clientX, e.clientY);
+      const treeUid = getTreeAtPoint(e.clientX, e.clientY);
+
+      if (tool === 'sell' && (idx !== null || treeUid)) {
+        if (treeUid) {
+          const tree = state.trees.find(t => t.uid === treeUid);
+          if (tree) {
+            const def = HF.Data.TREES[tree.typeId];
+            state.coins += Math.floor((def ? def.cost : 0) * .5);
+            state.trees = state.trees.filter(t => t.uid !== treeUid);
+            onStateChanged({ ok: true, message: 'تم بيع الشجرة واسترداد نصف قيمتها.' });
+          }
+        } else {
+          state.plots = state.plots.filter(p => p.index !== idx);
+          state.plots.forEach((p, i) => { p.index = i; });
+          state.ui.contextTarget = null;
+          onStateChanged({ ok: true, message: 'تم حذف قطعة الحقل.' });
+        }
+        return;
       }
-      visitedDuringDrag.add(idx);
+
+      if (tool === 'move' && (idx !== null || treeUid)) {
+        movingEntity = treeUid
+          ? { type: 'tree', uid: treeUid }
+          : { type: 'plot', index: idx };
+        pendingPlacement = { pointerId: e.pointerId, moving: true };
+        renderPlacementGhost(e.clientX, e.clientY);
+        return;
+      }
+
+      if (treeUid) {
+        state.ui.contextTarget = { type: 'tree', uid: treeUid };
+        onStateChanged();
+        return;
+      }
+
+      if (idx !== null) {
+        const plot = state.plots.find(p => p.index === idx);
+        if (plot && (tool === 'smart') && (plot.status === 'growing' || plot.status === 'ready')) {
+          showPlotContext(idx);
+        } else {
+          applyPlotAction(idx, false);
+        }
+        return;
+      }
+
+      if (tool === 'plow' || tool === 'smart' || tool === 'tree') {
+        pendingPlacement = { pointerId: e.pointerId, moving: false };
+        renderPlacementGhost(e.clientX, e.clientY);
+      }
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!isDraggingPlots) return;
-      let idx = getPlotIndexAtPoint(e.clientX, e.clientY);
-      if (idx === null) {
-        idx = placePlotAtPoint(e.clientX, e.clientY, true);
-        if (idx !== null) visitedDuringDrag.add(idx);
-        return;
+      if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
+        renderPlacementGhost(e.clientX, e.clientY);
       }
-      if (visitedDuringDrag.has(idx)) return;
-      visitedDuringDrag.add(idx);
-      applyPlotAction(idx, true);
     });
 
     window.addEventListener('pointerup', (e) => {
+      if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
+        const ghost = farmGrid.querySelector('.placement-ghost');
+        if (ghost) ghost.remove();
+        const state = getState();
+        const point = worldPointAt(e.clientX, e.clientY);
+        if (point && point.inside) {
+          if (pendingPlacement.moving && movingEntity) {
+            if (movingEntity.type === 'plot') {
+              const plot = state.plots.find(p => p.index === movingEntity.index);
+              if (plot) { plot.x = point.x; plot.y = point.y; }
+            } else {
+              const tree = state.trees.find(t => t.uid === movingEntity.uid);
+              const blocked = state.trees.some(t => t.uid !== movingEntity.uid &&
+                Math.hypot((point.x - t.x) / 56, (point.y - t.y) / 32) < 3);
+              if (tree && !blocked) { tree.x = point.x; tree.y = point.y; }
+              else if (tree && !blocked) { tree.x = point.x; tree.y = point.y; }
+            }
+            state.ui.contextTarget = null;
+            onStateChanged({ ok: true, message: 'تم نقل العنصر.' });
+          } else {
+            placePlotAtPoint(e.clientX, e.clientY, false);
+          }
+        }
+        pendingPlacement = null;
+        movingEntity = null;
+      }
+
       if (!cameraTap || cameraTap.pointerId !== e.pointerId) return;
       const viewport = document.getElementById('farm-viewport');
       const moved = viewport && viewport.dataset.cameraMoved === '1';
       const releasedIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
+      const releasedTree = getTreeAtPoint(e.clientX, e.clientY);
       if (!moved) {
-        if (cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
-          applyPlotAction(cameraTap.plotIndex, false);
-        } else if (cameraTap.plotIndex === null && releasedIndex === null) {
+        if (cameraTap.treeUid && releasedTree === cameraTap.treeUid) {
+          state.ui.contextTarget = { type: 'tree', uid: cameraTap.treeUid };
+          onStateChanged();
+        } else if (cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
+          const plot = state.plots.find(p => p.index === releasedIndex);
+          if (plot && (state.ui.activeTool || 'smart') === 'smart' &&
+              (plot.status === 'growing' || plot.status === 'ready')) showPlotContext(releasedIndex);
+          else applyPlotAction(releasedIndex, false);
+        } else if (cameraTap.plotIndex === null && !cameraTap.treeUid && releasedIndex === null && !releasedTree) {
           placePlotAtPoint(e.clientX, e.clientY, false);
         }
       }
@@ -147,6 +296,7 @@
       const toolBtn = e.target.closest('[data-tool]');
       if (toolBtn) {
         state.ui.activeTool = toolBtn.dataset.tool;
+        state.ui.contextTarget = null;
         HF.Audio.play('tap', state.settings);
         onStateChanged();
         return;
@@ -167,6 +317,32 @@
         state.ui.activeTool = 'fertilizer';
         HF.Audio.play('tap', state.settings);
         onStateChanged();
+        return;
+      }
+
+      const treeBtn = e.target.closest('[data-select-tree]');
+      if (treeBtn) {
+        state.ui.selectedTreeId = treeBtn.dataset.selectTree;
+        state.ui.activeTool = 'tree';
+        onStateChanged();
+        return;
+      }
+
+      const contextBtn = e.target.closest('[data-context-action]');
+      if (contextBtn) {
+        const action = contextBtn.dataset.contextAction;
+        let result = { ok: false };
+        if (action === 'care') result = HF.Actions.interactWithPlot(state, Number(contextBtn.dataset.plotIndex), 'water', false);
+        if (action === 'harvest') result = HF.Actions.interactWithPlot(state, Number(contextBtn.dataset.plotIndex), 'harvest', false);
+        if (action === 'tree-harvest') result = HF.Actions.harvestTree(state, contextBtn.dataset.treeUid);
+        if (action === 'tree-care') {
+          HF.UI.showToast('الشجرة تنمو تلقائياً، انتظر حتى تثمر.', 'info');
+          state.ui.contextTarget = null;
+          onStateChanged();
+          return;
+        }
+        state.ui.contextTarget = null;
+        onStateChanged(result);
         return;
       }
 
