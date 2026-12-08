@@ -121,6 +121,7 @@
       farmSize,
       boardSize,
       trees: [],
+      treeInventory: {},
       animals: [],
       kitchenQueue: [],
       barn: {
@@ -204,6 +205,7 @@
     merged.boardSize = boardSize;
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
+    merged.treeInventory = Object.assign({}, loaded.treeInventory || {});
     if (!Array.isArray(merged.animals)) merged.animals = [];
     if (!Array.isArray(merged.kitchenQueue)) merged.kitchenQueue = [];
     if (!Array.isArray(merged.orders)) merged.orders = [];
@@ -239,11 +241,7 @@
   }
 
   function getPlotSpeedMultiplier(plot) {
-    let mult = plot.watered ? HF.Data.GAME_CONFIG.WATER_SPEED_MULTIPLIER : 1;
-    if (plot.issue) {
-      mult *= HF.Data.GAME_CONFIG.WEED_SLOW_MULTIPLIER;
-    }
-    return mult;
+    return plot.watered ? HF.Data.GAME_CONFIG.WATER_SPEED_MULTIPLIER : 1;
   }
 
   function advanceSimulation(state, nowMs) {
@@ -265,14 +263,6 @@
         const speed = getPlotSpeedMultiplier(plot);
         plot.progressSec = Math.min(crop.growSeconds, (plot.progressSec || 0) + elapsedSec * speed);
 
-        // One-time check around 35% growth to optionally spawn a harmless weed or bug
-        if (!plot.issueChecked && plot.progressSec >= crop.growSeconds * 0.35 && plot.progressSec < crop.growSeconds) {
-          plot.issueChecked = true;
-          const chance = hasScarecrow ? 0.1 : 0.25;
-          if (Math.random() < chance) {
-            plot.issue = Math.random() < 0.55 ? 'weed' : 'bug';
-          }
-        }
 
         if (plot.progressSec >= crop.growSeconds) {
           plot.status = 'ready';
