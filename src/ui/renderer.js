@@ -144,13 +144,10 @@
     const boardSize = state.boardSize || 16;
     const halfW = 28, halfH = 16, gap = 3;
     const html = state.plots.map((plot) => {
-      const row = Math.floor(plot.index / boardSize);
-      const col = plot.index % boardSize;
-      const left = (col - row + boardSize - 1) * halfW + gap / 2;
-      const top = (row + col) * halfH + gap / 2;
+      const left = Number(plot.x) - halfW + gap / 2;
+      const top = Number(plot.y) - halfH + gap / 2;
       const position = 'left:' + left + 'px;top:' + top + 'px;';
       const common = 'style="' + position + '" data-plot-index="' + plot.index + '"';
-      if (plot.status === 'empty') return '<button type="button" class="plot-tile plot-slot" ' + common + ' aria-label="أرض فارغة - انقر للحرث"></button>';
       if (plot.status === 'plowed') return '<button type="button" class="plot-tile plowed" ' + common + ' aria-label="أرض محروثة - جاهزة للزراعة"><span class="plowed-hint">+</span></button>';
       const crop = CROPS[plot.cropId];
       if (!crop) return '';
