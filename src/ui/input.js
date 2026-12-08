@@ -78,7 +78,7 @@
       ghost.innerHTML = icon;
       ghost.className = 'placement-ghost ' + tool;
       ghost.style.left = (point.x - 28) + 'px';
-      ghost.style.top = (point.y - 16) + 'px';
+      ghost.style.top = (point.y - (tool === 'tree' ? 45 : 16)) + 'px';
       ghost.dataset.valid = '1';
     }
 
