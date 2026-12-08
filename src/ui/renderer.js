@@ -37,6 +37,8 @@
 
     els.seedBar = document.getElementById('seed-selector-bar');
     els.fertBar = document.getElementById('fert-selector-bar');
+    els.treeBar = document.getElementById('tree-selector-bar');
+    els.contextActions = document.getElementById('farm-context-actions');
     els.toolButtons = document.querySelectorAll('[data-tool]');
     els.activeSeedLabel = document.getElementById('active-seed-label');
 
@@ -140,34 +142,69 @@
   }
 
   function renderFarmGrid(state) {
-    const { CROPS } = HF.Data;
+    const { CROPS, TREES } = HF.Data;
     const boardSize = state.boardSize || 16;
     const halfW = 28, halfH = 16, gap = 3;
-    const html = state.plots.map((plot) => {
+    const plotsHtml = state.plots.map((plot) => {
       const left = Number(plot.x) - halfW + gap / 2;
       const top = Number(plot.y) - halfH + gap / 2;
       const position = 'left:' + left + 'px;top:' + top + 'px;';
       const common = 'style="' + position + '" data-plot-index="' + plot.index + '"';
-      if (plot.status === 'plowed') return '<button type="button" class="plot-tile plowed" ' + common + ' aria-label="أرض محروثة - جاهزة للزراعة"><span class="plowed-hint">+</span></button>';
+      if (plot.status === 'plowed') return '<button type="button" class="plot-tile plowed" ' + common + ' aria-label="أرض محروثة"></button>';
       const crop = CROPS[plot.cropId];
       if (!crop) return '';
       const isReady = plot.status === 'ready';
       const ratio = Math.min(1, (plot.progressSec || 0) / crop.growSeconds);
       const pct = Math.round(ratio * 100);
-      const remSec = HF.State.getPlotRemainingSeconds(plot);
       const plantSvg = HF.Art.getPlotPlantSvg(plot.cropId, ratio, isReady);
-      const issueChip = plot.issue ? '<span class="issue-chip">' + (plot.issue === 'bug' ? '🐛' : '🌿') + '</span>' : '';
-      return '<button type="button" class="plot-tile ' + (isReady ? 'ready' : 'growing') + ' ' + (plot.watered ? 'watered' : '') + ' ' + (plot.issue ? 'has-issue' : '') + '" ' + common + ' aria-label="' + crop.name + '">' +
-        (!isReady ? '<span class="water-chip">💧</span>' : '<span class="ready-chip">جاهز!</span>') + issueChip +
-        '<span class="plot-art">' + plantSvg + '</span><span class="mini-progress"><span class="mini-progress-fill" style="width:' + pct + '%"></span></span></button>';
+      return '<button type="button" class="plot-tile ' + (isReady ? 'ready' : 'growing') + '" ' + common + ' aria-label="' + crop.name + '">' +
+        (isReady ? '<span class="ready-chip">جاهز!</span>' : '') +
+        '<span class="plot-art">' + plantSvg + '</span>' +
+        '<span class="mini-progress"><span class="mini-progress-fill" style="width:' + pct + '%"></span></span></button>';
     }).join('');
+
+    const treesHtml = (state.trees || []).map(tree => {
+      const def = TREES[tree.typeId];
+      if (!def || !Number.isFinite(tree.x) || !Number.isFinite(tree.y)) return '';
+      const left = tree.x - 28, top = tree.y - 45;
+      const ratio = Math.min(1, (tree.progressSec || 0) / def.produceSeconds);
+      const ready = tree.status === 'ready';
+      return '<button type="button" class="tree-object ' + (ready ? 'ready' : '') + '" data-tree-uid="' + tree.uid +
+        '" style="left:' + left + 'px;top:' + top + 'px" aria-label="' + def.name + '">' +
+        HF.Art.getItemSvg(tree.typeId) +
+        (ready ? '<span class="tree-ready">🍎</span>' : '<span class="tree-progress" style="--tree-progress:' + Math.round(ratio*100) + '%"></span>') +
+        '</button>';
+    }).join('');
+
     els.farmGrid.style.setProperty('--iso-half-w', halfW + 'px');
     els.farmGrid.style.setProperty('--iso-half-h', halfH + 'px');
     els.farmGrid.style.setProperty('--plot-gap', gap + 'px');
     els.farmGrid.style.width = (boardSize * halfW * 2) + 'px';
     els.farmGrid.style.height = (boardSize * halfH * 2) + 'px';
-    els.farmGrid.innerHTML = html;
+    els.farmGrid.innerHTML = plotsHtml + treesHtml;
+
+    if (els.contextActions) {
+      const target = state.ui.contextTarget;
+      let menu = '';
+      if (target && target.type === 'plot') {
+        const plot = state.plots.find(p => p.index === target.index);
+        if (plot && plot.status === 'growing') {
+          menu = '<button type="button" data-context-action="care" data-plot-index="' + plot.index + '">🪣 عناية</button>';
+        } else if (plot && plot.status === 'ready') {
+          menu = '<button type="button" data-context-action="harvest" data-plot-index="' + plot.index + '">🧺 حصاد</button>';
+        }
+      } else if (target && target.type === 'tree') {
+        const tree = state.trees.find(t => t.uid === target.uid);
+        if (tree) {
+          menu = '<button type="button" data-context-action="tree-care" data-tree-uid="' + tree.uid + '">🌿 عناية</button>' +
+            (tree.status === 'ready' ? '<button type="button" data-context-action="tree-harvest" data-tree-uid="' + tree.uid + '">🧺 حصاد</button>' : '');
+        }
+      }
+      els.contextActions.innerHTML = menu;
+      els.contextActions.hidden = !menu;
+    }
   }
+
   function renderOrchard(state) {
     const { TREES, PRODUCTS, GAME_CONFIG } = HF.Data;
     els.orchardCount.textContent = `${state.trees.length} / ${GAME_CONFIG.MAX_TREES}`;
@@ -269,43 +306,40 @@
       els.activeSeedLabel.textContent = selectedCrop.name;
     }
 
-    const showSeedBar = activeTool === 'seed' || activeTool === 'smart';
+    const showSeedBar = activeTool === 'seed';
     els.seedBar.hidden = !showSeedBar;
     if (showSeedBar) {
-      els.seedBar.innerHTML = Object.values(HF.Data.CROPS)
-        .map((crop) => {
-          const locked = state.level < crop.unlockLevel;
-          const selected = state.ui.selectedSeedId === crop.id;
-          return `
-            <button type="button"
-                    class="seed-chip ${selected ? 'selected' : ''} ${locked ? 'locked' : ''}"
-                    data-select-seed="${crop.id}"
-                    ${locked ? 'disabled' : ''}>
-              <span class="seed-chip-art">${HF.Art.getItemSvg(crop.id)}</span>
-              <span class="seed-chip-name">${crop.name}</span>
-              <span class="seed-chip-meta">${locked ? `مستوى ${crop.unlockLevel}` : `${crop.seedCost}🪙 · ${formatDuration(crop.growSeconds)}`}</span>
-            </button>`;
-        })
-        .join('');
+      els.seedBar.innerHTML = Object.values(HF.Data.CROPS).map(crop => {
+        const locked = state.level < crop.unlockLevel;
+        const selected = state.ui.selectedSeedId === crop.id;
+        return '<button type="button" class="seed-chip ' + (selected ? 'selected' : '') + '" data-select-seed="' + crop.id + '" ' + (locked ? 'disabled' : '') + '>' +
+          '<span class="seed-chip-art">' + HF.Art.getItemSvg(crop.id) + '</span><span class="seed-chip-name">كيس ' + crop.name + '</span>' +
+          '<span class="seed-chip-meta">' + (locked ? 'مستوى ' + crop.unlockLevel : crop.seedCost + '🪙') + '</span></button>';
+      }).join('');
     }
 
     const showFertBar = activeTool === 'fertilizer';
     els.fertBar.hidden = !showFertBar;
     if (showFertBar) {
-      const selFert = state.ui.selectedFertId || 'normal';
-      els.fertBar.innerHTML = Object.values(HF.Data.FERTILIZERS)
-        .map((f) => {
-          const count = state.fertilizers[f.id] || 0;
-          const selected = selFert === f.id;
-          return `
-            <button type="button" class="seed-chip ${selected ? 'selected' : ''}" data-select-fert="${f.id}">
-              <span>${f.id === 'super' ? '⚡' : '🧪'}</span>
-              <span class="seed-chip-name">${f.name} (لديك: ${count})</span>
-              <span class="seed-chip-meta">${f.id === 'super' ? 'نضج فوري' : 'تسريع 50%'}</span>
-            </button>`;
-        })
-        .join('') + `
-        <button type="button" class="btn btn-xs btn-gold" data-open-modal="shop">شراء سماد +</button>`;
+      els.fertBar.innerHTML = Object.values(HF.Data.FERTILIZERS).map(f => {
+        const count = state.fertilizers[f.id] || 0;
+        const selected = (state.ui.selectedFertId || 'normal') === f.id;
+        return '<button type="button" class="seed-chip ' + (selected ? 'selected' : '') + '" data-select-fert="' + f.id + '">' +
+          '<span class="seed-chip-art">🧪</span><span class="seed-chip-name">كيس ' + f.name + '</span><span class="seed-chip-meta">المخزون: ' + count + '</span></button>';
+      }).join('') + '<button type="button" class="btn btn-xs btn-gold" data-open-modal="shop">شراء سماد +</button>';
+    }
+
+    const showTreeBar = activeTool === 'tree';
+    if (els.treeBar) {
+      els.treeBar.hidden = !showTreeBar;
+      if (showTreeBar) {
+        els.treeBar.innerHTML = Object.values(HF.Data.TREES).map(tree => {
+          const count = (state.treeInventory && state.treeInventory[tree.id]) || 0;
+          const selected = state.ui.selectedTreeId === tree.id;
+          return '<button type="button" class="seed-chip ' + (selected ? 'selected' : '') + '" data-select-tree="' + tree.id + '" ' + (count <= 0 ? 'disabled' : '') + '>' +
+            '<span class="seed-chip-art">' + HF.Art.getItemSvg(tree.id) + '</span><span class="seed-chip-name">' + tree.name + '</span><span class="seed-chip-meta">المخزون: ' + count + '</span></button>';
+        }).join('');
+      }
     }
   }
 
