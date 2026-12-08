@@ -291,25 +291,16 @@
   function buyTree(state, treeTypeId) {
     const def = HF.Data.TREES[treeTypeId];
     if (!def) return fail('شجرة غير معروفة.', state);
-    if (state.level < def.unlockLevel) {
-      return fail(`تُفتح عند المستوى ${def.unlockLevel}.`, state);
-    }
-    if (state.trees.length >= HF.Data.GAME_CONFIG.MAX_TREES) {
-      return fail(`البستان ممتلئ! الحد الأقصى ${HF.Data.GAME_CONFIG.MAX_TREES} أشجار.`, state);
-    }
-    if (state.coins < def.cost) {
-      return fail(`تحتاج ${def.cost} عملة لغرس ${def.name}.`, state);
-    }
+    if (state.level < def.unlockLevel) return fail(`تُفتح عند المستوى ${def.unlockLevel}.`, state);
+    const owned = state.trees.length + Object.values(state.treeInventory || {}).reduce((sum, n) => sum + n, 0);
+    if (owned >= HF.Data.GAME_CONFIG.MAX_TREES) return fail('وصلت للحد الأقصى للأشجار.', state);
+    if (state.coins < def.cost) return fail(`تحتاج ${def.cost} عملة لشراء ${def.name}.`, state);
     state.coins -= def.cost;
-    state.trees.push({
-      uid: 'tree_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-      typeId: treeTypeId,
-      status: 'growing',
-      progressSec: 0,
-    });
+    state.treeInventory = state.treeInventory || {};
+    state.treeInventory[treeTypeId] = (state.treeInventory[treeTypeId] || 0) + 1;
     state.stats.treesBoughtCount += 1;
-    HF.Audio.play('plant', state.settings);
-    return { ok: true, message: `تم غرس ${def.name} في البستان!` };
+    HF.Audio.play('coin', state.settings);
+    return { ok: true, message: 'تم شراء كيس ' + def.name + '. اختره ثم ضعه في المزرعة.' };
   }
 
   function harvestTree(state, treeUid) {
