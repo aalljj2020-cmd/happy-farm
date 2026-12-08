@@ -74,7 +74,7 @@
         : tool === 'move' ? '✋'
         : tool === 'seed' ? HF.Art.getItemSvg(state.ui.selectedSeedId || 'wheat')
         : tool === 'water' ? '🪣'
-        : tool === 'fertilizer' ? '🧪' : '🪓';
+        : tool === 'fertilizer' ? '🛍️' : '🪓';
       ghost.innerHTML = icon;
       ghost.className = 'placement-ghost ' + tool;
       ghost.style.left = (point.x - 28) + 'px';
