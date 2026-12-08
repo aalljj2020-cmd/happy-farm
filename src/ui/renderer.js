@@ -141,16 +141,17 @@
 
   function renderFarmGrid(state) {
     const { CROPS } = HF.Data;
-    const boardSize = state.boardSize || Math.round(Math.sqrt(state.plots.length));
-    const halfW = 28;
-    const halfH = 16;
+    const boardSize = state.boardSize || 16;
+    const halfW = 28, halfH = 16, gap = 3;
     const html = state.plots.map((plot) => {
       const row = Math.floor(plot.index / boardSize);
       const col = plot.index % boardSize;
-      const position = `left:calc((${col - row + boardSize - 1}) * var(--iso-half-w));top:calc(${row + col} * var(--iso-half-h));`;
-      if (!plot.unlocked) return `<button type="button" class="plot-tile locked" style="${position}" data-plot-index="${plot.index}" aria-label="أرض مقفلة - انقر لتوسعة المزرعة"><span class="plot-lock-icon">🔒</span></button>`;
-      if (plot.status === 'empty') return `<div class="plot-tile empty" style="${position}" data-plot-index="${plot.index}" role="button" tabindex="0" aria-label="أرض عشبية - انقر للحرث"><span class="grass-tuft" aria-hidden="true">🌿</span></div>`;
-      if (plot.status === 'plowed') return `<div class="plot-tile plowed" style="${position}" data-plot-index="${plot.index}" role="button" tabindex="0" aria-label="أرض محروثة - جاهزة للزراعة"><span class="plowed-hint">+ ازرع</span></div>`;
+      const left = (col - row + boardSize - 1) * halfW + gap / 2;
+      const top = (row + col) * halfH + gap / 2;
+      const position = 'left:' + left + 'px;top:' + top + 'px;';
+      const common = 'style="' + position + '" data-plot-index="' + plot.index + '"';
+      if (plot.status === 'empty') return '<button type="button" class="plot-tile plot-slot" ' + common + ' aria-label="أرض فارغة - انقر للحرث"></button>';
+      if (plot.status === 'plowed') return '<button type="button" class="plot-tile plowed" ' + common + ' aria-label="أرض محروثة - جاهزة للزراعة"><span class="plowed-hint">+</span></button>';
       const crop = CROPS[plot.cropId];
       if (!crop) return '';
       const isReady = plot.status === 'ready';
@@ -158,20 +159,18 @@
       const pct = Math.round(ratio * 100);
       const remSec = HF.State.getPlotRemainingSeconds(plot);
       const plantSvg = HF.Art.getPlotPlantSvg(plot.cropId, ratio, isReady);
-      const issueChip = plot.issue ? `<span class="issue-chip">${plot.issue === 'bug' ? '🐛 آفة!' : '🌿 عشب!'}</span>` : '';
-      return `<div class="plot-tile ${isReady ? 'ready' : 'growing'} ${plot.watered ? 'watered' : ''} ${plot.issue ? 'has-issue' : ''}" style="${position}" data-plot-index="${plot.index}" role="button" tabindex="0" aria-label="${crop.name} - ${isReady ? 'جاهز للحصاد' : formatDuration(remSec)}">
-        ${!isReady ? `<span class="water-chip ${plot.watered ? 'is-watered' : ''}">${plot.watered ? '💧×2' : '💧؟'}</span>` : '<span class="ready-chip">جاهز!</span>'}
-        ${issueChip}<div class="plot-art">${plantSvg}</div><div class="plot-footer"><span class="plot-crop-name">${crop.name}</span>
-        ${isReady ? '<span class="plot-harvest-hint">احصد</span>' : `<div class="mini-progress"><div class="mini-progress-fill" style="width:${pct}%"></div></div><span class="plot-timer">${formatDuration(remSec)}</span>`}</div></div>`;
+      const issueChip = plot.issue ? '<span class="issue-chip">' + (plot.issue === 'bug' ? '🐛' : '🌿') + '</span>' : '';
+      return '<button type="button" class="plot-tile ' + (isReady ? 'ready' : 'growing') + ' ' + (plot.watered ? 'watered' : '') + ' ' + (plot.issue ? 'has-issue' : '') + '" ' + common + ' aria-label="' + crop.name + '">' +
+        (!isReady ? '<span class="water-chip">💧</span>' : '<span class="ready-chip">جاهز!</span>') + issueChip +
+        '<span class="plot-art">' + plantSvg + '</span><span class="mini-progress"><span class="mini-progress-fill" style="width:' + pct + '%"></span></span></button>';
     }).join('');
-    els.farmGrid.style.setProperty('--board-size', boardSize);
-    els.farmGrid.style.setProperty('--iso-half-w', '28px');
-    els.farmGrid.style.setProperty('--iso-half-h', '16px');
+    els.farmGrid.style.setProperty('--iso-half-w', halfW + 'px');
+    els.farmGrid.style.setProperty('--iso-half-h', halfH + 'px');
+    els.farmGrid.style.setProperty('--plot-gap', gap + 'px');
     els.farmGrid.style.width = (boardSize * halfW * 2) + 'px';
     els.farmGrid.style.height = (boardSize * halfH * 2) + 'px';
     els.farmGrid.innerHTML = html;
   }
-
   function renderOrchard(state) {
     const { TREES, PRODUCTS, GAME_CONFIG } = HF.Data;
     els.orchardCount.textContent = `${state.trees.length} / ${GAME_CONFIG.MAX_TREES}`;
