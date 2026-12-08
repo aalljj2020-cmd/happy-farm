@@ -30,7 +30,7 @@
     ACTIVE_ORDERS_COUNT: 3,
     ORDER_BONUS_MULTIPLIER: 1.4,
     AUTOSAVE_INTERVAL_MS: 5000,
-    SAVE_VERSION: 3,
+    SAVE_VERSION: 4,
     NEIGHBOR_COOLDOWN_MS: 90 * 1000, // 90 seconds per neighbor visit action
   };
 
