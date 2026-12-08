@@ -113,6 +113,7 @@
         </div>
         <div class="farm-camera-shell" id="farm-camera-shell">
           <div class="farm-camera-toolbar" aria-label="التحكم في عرض المزرعة">
+            <button type="button" id="farm-camera-toggle" aria-label="تفعيل تحريك الكاميرا" aria-pressed="false" title="تفعيل تحريك الكاميرا">↔</button>
             <button type="button" id="farm-zoom-out" aria-label="تصغير">−</button>
             <button type="button" id="farm-zoom-reset" aria-label="إعادة ضبط العرض">إعادة</button>
             <button type="button" id="farm-zoom-in" aria-label="تكبير">+</button>
@@ -123,7 +124,7 @@
               <div id="farm-grid" class="farm-grid"></div>
             </div>
           </div>
-          <p class="farm-camera-hint">اسحب الأرض لتحريك المزرعة · استخدم إصبعين للتقريب والتبعيد</p>
+          <p class="farm-camera-hint" id="farm-camera-hint">فعّل زر السهم لتحريك الكاميرا. في الوضع العادي اسحب على قطع الحقول للتفاعل.</p>
         </div>
       </section>
 
