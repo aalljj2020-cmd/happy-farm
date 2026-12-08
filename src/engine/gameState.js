@@ -160,7 +160,7 @@
         totalCoinsEarned: 0,
       },
       ui: {
-        activeTool: 'smart', // 'smart' | 'plow' | 'seed' | 'water' | 'fertilizer' | 'clean' | 'harvest'
+        activeTool: 'plow', // selected farm tool
         selectedSeedId: 'wheat',
         selectedFertId: 'normal',
       },
