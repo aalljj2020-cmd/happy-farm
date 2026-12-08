@@ -111,7 +111,20 @@
           <h2>🌱 حقول الزراعة</h2>
           <span class="gesture-tip">انقر أو اسحب بالماوس / الإصبع للحرث والزراعة والسقي والحصاد</span>
         </div>
-        <div id="farm-grid" class="farm-grid"></div>
+        <div class="farm-camera-shell" id="farm-camera-shell">
+          <div class="farm-camera-toolbar" aria-label="التحكم في عرض المزرعة">
+            <button type="button" id="farm-zoom-out" aria-label="تصغير">−</button>
+            <button type="button" id="farm-zoom-reset" aria-label="إعادة ضبط العرض">إعادة</button>
+            <button type="button" id="farm-zoom-in" aria-label="تكبير">+</button>
+            <span id="farm-zoom-label">100%</span>
+          </div>
+          <div class="farm-viewport" id="farm-viewport">
+            <div class="farm-camera" id="farm-camera">
+              <div id="farm-grid" class="farm-grid"></div>
+            </div>
+          </div>
+          <p class="farm-camera-hint">اسحب الأرض لتحريك المزرعة · استخدم إصبعين للتقريب والتبعيد</p>
+        </div>
       </section>
 
       <!-- Two-Column Lower Yard: Orchard + Pasture -->
@@ -213,6 +226,7 @@
   <script defer src="./src/ui/svgArt.js"></script>
   <script defer src="./src/ui/renderer.js"></script>
   <script defer src="./src/ui/input.js"></script>
+  <script defer src="./src/ui/farmCamera.js"></script>
   <script defer src="./src/main.js"></script>
 </body>
 </html>
