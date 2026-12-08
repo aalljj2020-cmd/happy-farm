@@ -113,7 +113,10 @@
         </div>
         <div class="farm-camera-shell" id="farm-camera-shell">
           <div class="farm-camera-toolbar" aria-label="التحكم في عرض المزرعة">
-            <button type="button" id="farm-camera-toggle" aria-label="تفعيل تحريك الكاميرا" aria-pressed="false" title="تفعيل تحريك الكاميرا">↔</button>
+            <button type="button" id="farm-camera-toggle" aria-label="تفعيل تحريك الكاميرا" aria-pressed="false" title="تحريك الكاميرا">🏹</button>
+            <button type="button" data-tool="plow" title="حرث الأرض">🪓</button>
+            <button type="button" data-tool="sell" title="بيع أو حذف العنصر">🪙</button>
+            <button type="button" data-tool="move" title="نقل عنصر داخل المزرعة">✋</button>
             <button type="button" id="farm-zoom-out" aria-label="تصغير">−</button>
             <button type="button" id="farm-zoom-reset" aria-label="إعادة ضبط العرض">إعادة</button>
             <button type="button" id="farm-zoom-in" aria-label="تكبير">+</button>
@@ -124,6 +127,7 @@
               <div id="farm-grid" class="farm-grid"></div>
             </div>
           </div>
+          <div id="farm-context-actions" class="farm-context-actions" hidden></div>
           <p class="farm-camera-hint" id="farm-camera-hint">فعّل زر السهم لتحريك الكاميرا. في الوضع العادي اسحب على قطع الحقول للتفاعل.</p>
         </div>
       </section>
@@ -152,38 +156,15 @@
     <footer class="bottom-dock">
       <div id="seed-selector-bar" class="seed-selector-bar" aria-label="اختيار البذور"></div>
       <div id="fert-selector-bar" class="seed-selector-bar" aria-label="اختيار السماد" hidden></div>
+      <div id="tree-selector-bar" class="seed-selector-bar" aria-label="أكياس الشتلات" hidden></div>
 
       <div class="dock-bar">
         <!-- Tools -->
         <div class="dock-group tools-group" role="toolbar" aria-label="أدوات المزرعة">
-          <button type="button" class="dock-btn active" data-tool="smart" title="يد ذكية: تنفذ الإجراء المناسب تلقائياً">
-            <span class="dock-emoji">✨</span>
-            <span class="dock-label">ذكي (<span id="active-seed-label">قمح</span>)</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="plow" title="حرث الأرض">
-            <span class="dock-emoji">🪓</span>
-            <span class="dock-label">حرث</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="seed" title="زراعة البذور المختارة">
-            <span class="dock-emoji">🌱</span>
-            <span class="dock-label">بذور</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="water" title="سقاية لتسريع النمو ×2">
-            <span class="dock-emoji">💧</span>
-            <span class="dock-label">سقي ×2</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="clean" title="تنظيف الأعشاب والآفات (+عملات وخبرة)">
-            <span class="dock-emoji">🧹</span>
-            <span class="dock-label">عناية</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="fertilizer" title="استخدام السماد لتسريع النضج">
-            <span class="dock-emoji">🧪</span>
-            <span class="dock-label">سماد</span>
-          </button>
-          <button type="button" class="dock-btn" data-tool="harvest" title="حصاد المحاصيل الناضجة">
-            <span class="dock-emoji">🧺</span>
-            <span class="dock-label">حصاد</span>
-          </button>
+          <button type="button" class="dock-btn" data-tool="seed" title="أكياس البذور"><span class="dock-emoji">🌱</span><span class="dock-label">البذور</span></button>
+          <button type="button" class="dock-btn" data-tool="water" title="دلو السقي"><span class="dock-emoji">🪣</span><span class="dock-label">السقي</span></button>
+          <button type="button" class="dock-btn" data-tool="fertilizer" title="أكياس السماد"><span class="dock-emoji">🧪</span><span class="dock-label">السماد</span></button>
+          <button type="button" class="dock-btn" data-tool="tree" title="أكياس الشتلات"><span class="dock-emoji">🌳</span><span class="dock-label">الأشجار</span></button>
         </div>
 
         <!-- Farm Buildings / Menus -->
