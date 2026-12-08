@@ -1484,7 +1484,7 @@ body {
 .placement-ghost svg { width:52px; height:52px; }
 .placement-ghost.tree { width:56px; height:64px; border:0; clip-path:none; background:transparent; }
 .placement-ghost.tree svg { width:64px; height:64px; }
-.placement-ghost.seed,.placement-ghost.water,.placement-ghost.fertilizer { border:0; clip-path:none; background:transparent; font-size:27px; }
+.placement-ghost.seed,.placement-ghost.water,.placement-ghost.fertilizer { width:56px; height:32px; border:0; clip-path:none; background:rgba(255,255,255,.18); font-size:27px; }
 .farm-camera-toolbar button[data-tool] { min-width:34px; height:32px; display:flex; align-items:center; justify-content:center; }
 .farm-camera-toolbar button[data-tool].active { background:linear-gradient(#ffe07d,#f0ab24); outline:2px solid #fff4c2; }
 .farm-context-actions {
