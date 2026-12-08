@@ -403,6 +403,11 @@
     state.trees.forEach(tree => {
       const treeTile = els.farmGrid && Array.from(els.farmGrid.querySelectorAll('.tree-object')).find(node => node.dataset.treeUid === tree.uid);
       if (tree.status === 'ready' && treeTile && !treeTile.classList.contains('ready')) treeTileNeedsRefresh = true;
+      if (tree.status === 'growing' && treeTile) {
+        const def = TREES[tree.typeId];
+        const progress = treeTile.querySelector('.tree-progress');
+        if (def && progress) progress.style.setProperty('--tree-progress', Math.round((tree.progressSec || 0) / def.produceSeconds * 100) + '%');
+      }
     });
     if (treeTileNeedsRefresh) renderFarmGrid(state);
 
