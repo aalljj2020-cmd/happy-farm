@@ -88,7 +88,8 @@ func build_ui():
 func place(control, preset, top, bottom):
 	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(control)
-	control.set_anchors_preset(preset)
+	# يضبط المراسي والحواف معاً حتى يأخذ العنصر عرض الشاشة كاملاً
+	control.set_anchors_and_offsets_preset(preset)
 	control.offset_top = top
 	control.offset_bottom = bottom
 
@@ -109,7 +110,7 @@ func make_button(text, action, icon_path = ""):
 		button.expand_icon = true
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		button.custom_minimum_size = Vector2(200, 190)
+		button.custom_minimum_size = Vector2(175, 165)
 	button.pressed.connect(action)
 	return button
 
@@ -118,7 +119,7 @@ func open_panel(title, columns):
 	close_panel()
 	panel = PanelContainer.new()
 	root.add_child(panel)
-	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	var box = VBoxContainer.new()
 	panel.add_child(box)
@@ -174,7 +175,9 @@ func on_tapped_field(plot, _pos):
 		open_field_menu(plot)
 
 func open_seeds(plot):
-	var grid = open_panel("متجر البذور", 3)
+	# أعمدة أكثر في العرض الأفقي حتى لا تطول اللوحة عن الشاشة
+	var columns = clampi(int(root.size.x / 190.0), 3, 9)
+	var grid = open_panel("متجر البذور", columns)
 	for id in game.data["CROPS"]:
 		var crop = game.data["CROPS"][id]
 		var locked = game.state["level"] < crop["unlockLevel"]
