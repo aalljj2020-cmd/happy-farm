@@ -238,19 +238,39 @@
   function unlockPlot(state, plotIndex) {
     const plot = state.plots[plotIndex];
     if (!plot || plot.unlocked) return { ok: false };
-    const cost = HF.Data.PLOT_UNLOCK_COSTS[plotIndex] || 500;
-    if (state.coins < cost) {
-      return fail(`تحتاج ${cost} عملة لتوسيع المزرعة وفتح هذه القطعة.`, state);
+    const oldSize = state.farmSize || 16;
+    const nextSize = oldSize + 4;
+    const nextBoard = nextSize + 4;
+    const cost = 500 + Math.max(0, oldSize - 16) * 120;
+    if (state.coins < cost) return fail(`تحتاج ${cost} عملة لتوسعة المزرعة إلى ${nextSize}×${nextSize}.`, state);
+
+    const oldBoard = state.boardSize || Math.round(Math.sqrt(state.plots.length));
+    const nextPlots = [];
+    for (let row = 0; row < nextBoard; row++) {
+      for (let col = 0; col < nextBoard; col++) {
+        const nextIndex = row * nextBoard + col;
+        const oldIndex = row * oldBoard + col;
+        const existing = state.plots[oldIndex];
+        const nextPlot = existing ? Object.assign({}, existing, { index: nextIndex }) : createExpansionPlot(nextIndex);
+        nextPlot.unlocked = row < nextSize && col < nextSize;
+        if (!existing && nextPlot.unlocked) nextPlot.status = 'empty';
+        nextPlots.push(nextPlot);
+      }
     }
     state.coins -= cost;
-    plot.unlocked = true;
-    plot.status = 'empty';
+    state.farmSize = nextSize;
+    state.boardSize = nextBoard;
+    state.plots = nextPlots;
     HF.Audio.play('coin', state.settings);
     return {
       ok: true,
-      message: `تم فتح قطعة أرض جديدة! (-${cost} 🪙)`,
-      effect: { type: 'unlock', plotIndex, label: 'أرض جديدة!' },
+      message: `تم توسيع المزرعة إلى ${nextSize}×${nextSize}! (+4 صفوف وأعمدة) -${cost} 🪙`,
+      effect: { type: 'expansion', farmSize: nextSize, label: `توسعة ${nextSize}×${nextSize}` },
     };
+  }
+
+  function createExpansionPlot(index) {
+    return { index, unlocked: false, status: 'empty', cropId: null, watered: false, issue: null, issueChecked: false, progressSec: 0 };
   }
 
   function buyFertilizer(state, fertId) {
