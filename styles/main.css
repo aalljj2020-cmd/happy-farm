@@ -1423,3 +1423,50 @@ body {
   .plot-tile { width:calc(var(--iso-half-w)*2); height:calc(var(--iso-half-h)*2); }
   .plot-tile .plot-lock-icon { font-size:8px; }
 }
+
+
+/* ===== Fixed grassy world + independent farm camera ===== */
+.farm-camera-shell { background:linear-gradient(180deg,#b9e8f6 0%,#d7f0e2 42%,#9bd36e 100%); }
+.farm-viewport { touch-action:none; overflow:hidden; }
+.farm-camera { position:absolute; left:50%; top:50%; width:max-content; min-width:0; transform-origin:center center; }
+.farm-grid {
+  position:relative; display:block; padding:0; margin:0; max-width:none;
+  border:0; border-radius:0; background:transparent; clip-path:none; filter:none;
+}
+.farm-grid::before {
+  content:""; position:absolute; inset:0; z-index:0;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(202,239,151,.45),transparent 68%),
+    repeating-linear-gradient(35deg,rgba(255,255,255,.035) 0 2px,transparent 2px 12px),
+    linear-gradient(145deg,#83c95b,#65ad43 58%,#4f9638);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+}
+.plot-tile {
+  position:absolute; z-index:1; box-sizing:border-box;
+  width:calc(var(--iso-half-w)*2 - var(--plot-gap));
+  height:calc(var(--iso-half-h)*2 - var(--plot-gap));
+  min-width:0; margin:0; padding:0; border:0!important; border-radius:0;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  transform:none!important; display:flex; align-items:center; justify-content:center;
+}
+.plot-tile.plot-slot {
+  z-index:1; background:transparent!important; color:transparent;
+  cursor:crosshair; box-shadow:none!important;
+}
+.plot-tile.plot-slot:focus-visible { outline:2px solid #fff; outline-offset:-5px; }
+.plot-tile.plowed {
+  z-index:2; background:repeating-linear-gradient(145deg,#8a5a32 0 5px,#704322 5px 8px);
+  box-shadow:inset 0 0 0 1px rgba(255,220,160,.3);
+}
+.plot-tile.growing,.plot-tile.ready {
+  z-index:3; background:linear-gradient(145deg,#9a6a3b,#704321);
+  box-shadow:inset 0 0 0 1px rgba(255,220,160,.35);
+}
+.plot-tile .plot-art { width:75%; height:75%; min-height:0; display:flex; align-items:center; justify-content:center; }
+.plot-tile .plot-art .art-svg { width:100%; height:100%; }
+.plot-tile .water-chip,.plot-tile .ready-chip,.plot-tile .issue-chip { top:8%; font-size:8px; }
+.plot-tile .mini-progress { position:absolute; left:24%; right:24%; bottom:18%; height:3px; }
+.farm-camera-toolbar #farm-camera-toggle.active { background:linear-gradient(#d9f5c8,#8acb64); border-color:#4e8b35; }
+.farm-viewport.camera-enabled { cursor:grab; }
+.farm-viewport.camera-enabled.is-panning { cursor:grabbing; }
+.farm-camera-hint { min-height:18px; }
