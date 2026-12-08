@@ -191,25 +191,17 @@
     merged.settings = Object.assign({}, base.settings, loaded.settings || {});
 
     const farmSize = Math.max(16, Number(loaded.farmSize) || 16);
-    const boardSize = Math.max(farmSize + 4, Number(loaded.boardSize) || (Math.sqrt((loaded.plots || []).length) || 20));
-    const oldPlots = Array.isArray(loaded.plots) ? loaded.plots : [];
-    const oldWidth = oldPlots.length <= 20 ? 5 : (Math.round(Math.sqrt(oldPlots.length)) || 20);
-    const resized = [];
-    for (let row = 0; row < boardSize; row++) {
-      for (let col = 0; col < boardSize; col++) {
-        const index = row * boardSize + col;
-        const oldIndex = row * oldWidth + col;
-        const previous = oldPlots[oldIndex];
-        const plot = createPlot(index, row < farmSize && col < farmSize);
-        if (previous) Object.assign(plot, previous, { index });
-        // Keep the purchased farm rectangle coherent after the board migration.
-        if (row < farmSize && col < farmSize) plot.unlocked = true;
-        resized.push(plot);
-      }
-    }
+    const boardSize = Math.max(16, Number(loaded.boardSize) || 16);
+    const savedPlots = Array.isArray(loaded.plots) ? loaded.plots : [];
+    // Keep only plots actually placed by the player, preserving their freeform
+    // coordinates. Never regenerate a full grid when loading a save.
+    merged.plots = savedPlots.map((plot, index) => Object.assign(
+      createPlot(index, true),
+      plot,
+      { index, unlocked: true }
+    ));
     merged.farmSize = farmSize;
     merged.boardSize = boardSize;
-    merged.plots = resized;
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
     if (!Array.isArray(merged.animals)) merged.animals = [];
