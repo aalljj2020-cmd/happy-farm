@@ -141,6 +141,8 @@
       level: 1,
       xp: 0,
       plots,
+      farmSize,
+      boardSize,
       trees: [],
       animals: [],
       kitchenQueue: [],
@@ -211,19 +213,26 @@
     merged.ui = Object.assign({}, base.ui, loaded.ui || {});
     merged.settings = Object.assign({}, base.settings, loaded.settings || {});
 
-    if (!Array.isArray(merged.plots)) {
-      merged.plots = base.plots;
-    } else if (merged.plots.length !== HF.Data.GAME_CONFIG.TOTAL_PLOTS) {
-      const migrated = base.plots;
-      const oldWidth = merged.plots.length <= 20 ? 5 : (HF.Data.GAME_CONFIG.BOARD_SIZE || 20);
-      merged.plots.forEach((p, oldIndex) => {
-        const nextIndex = Math.floor(oldIndex / oldWidth) * (HF.Data.GAME_CONFIG.BOARD_SIZE || 20) + (oldIndex % oldWidth);
-        if (migrated[nextIndex] && p) migrated[nextIndex] = Object.assign(migrated[nextIndex], p, { index: nextIndex });
-      });
-      merged.plots = migrated;
-    } else {
-      merged.plots = merged.plots.map((p, idx) => Object.assign(createPlot(idx, idx < 256), p));
+    const farmSize = Math.max(16, Number(loaded.farmSize) || 16);
+    const boardSize = Math.max(farmSize + 4, Number(loaded.boardSize) || (Math.sqrt((loaded.plots || []).length) || 20));
+    const oldPlots = Array.isArray(loaded.plots) ? loaded.plots : [];
+    const oldWidth = Math.max(1, Math.round(Math.sqrt(oldPlots.length)) || 20);
+    const resized = [];
+    for (let row = 0; row < boardSize; row++) {
+      for (let col = 0; col < boardSize; col++) {
+        const index = row * boardSize + col;
+        const oldIndex = row * oldWidth + col;
+        const previous = oldPlots[oldIndex];
+        const plot = createPlot(index, row < farmSize && col < farmSize);
+        if (previous) Object.assign(plot, previous, { index });
+        // Keep the purchased farm rectangle coherent after the board migration.
+        if (row < farmSize && col < farmSize) plot.unlocked = true;
+        resized.push(plot);
+      }
     }
+    merged.farmSize = farmSize;
+    merged.boardSize = boardSize;
+    merged.plots = resized;
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
     if (!Array.isArray(merged.animals)) merged.animals = [];
