@@ -228,7 +228,20 @@
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
         renderPlacementGhost(e.clientX, e.clientY);
       } else if (overFarm && ['plow','smart','tree','seed','water','fertilizer'].includes(tool)) {
-        renderPlacementGhost(e.clientX, e.clientY);
+        const plotIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
+        const treeUid = getTreeAtPoint(e.clientX, e.clientY);
+        const state = getState();
+        const plot = plotIndex === null ? null : state.plots.find(p => p.index === plotIndex);
+        const validTarget = tool === 'plow' || tool === 'smart' || tool === 'tree'
+          ? plotIndex === null && !treeUid
+          : tool === 'seed' ? Boolean(plot && plot.status === 'plowed')
+          : tool === 'water' ? Boolean(plot && plot.status === 'growing' && !plot.watered)
+          : Boolean(plot && plot.status === 'growing');
+        if (validTarget) renderPlacementGhost(e.clientX, e.clientY);
+        else {
+          const ghost = farmGrid.querySelector('.placement-ghost');
+          if (ghost) ghost.remove();
+        }
       } else if (!overFarm) {
         const ghost = farmGrid.querySelector('.placement-ghost');
         if (ghost) ghost.remove();
