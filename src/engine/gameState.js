@@ -113,23 +113,7 @@
       const row = Math.floor(i / boardSize);
       const col = i % boardSize;
       const plot = createPlot(i, row < farmSize && col < farmSize);
-      if (i === 0 || i === 1) {
-        plot.status = 'ready';
-        plot.cropId = 'wheat';
-        plot.watered = true;
-        plot.issueChecked = true;
-        plot.progressSec = HF.Data.CROPS.wheat.growSeconds;
-      } else if (i === 2) {
-        // One growing plot with a mild weed to introduce classic farm care
-        plot.status = 'growing';
-        plot.cropId = 'wheat';
-        plot.watered = false;
-        plot.issue = 'weed';
-        plot.issueChecked = true;
-        plot.progressSec = 7;
-      } else if (i === 3) {
-        plot.status = 'plowed';
-      }
+
       plots.push(plot);
     }
 
