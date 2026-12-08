@@ -188,7 +188,7 @@
       let menu = '';
       if (target && target.type === 'plot') {
         const plot = state.plots.find(p => p.index === target.index);
-        if (plot && plot.status === 'growing') {
+        if (plot && plot.status === 'growing' && !plot.watered) {
           menu = '<button type="button" data-context-action="care" data-plot-index="' + plot.index + '">🪣 عناية</button>';
         } else if (plot && plot.status === 'ready') {
           menu = '<button type="button" data-context-action="harvest" data-plot-index="' + plot.index + '">🧺 حصاد</button>';
