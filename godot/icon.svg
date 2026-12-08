@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ec8f8"/>
+      <stop offset="100%" stop-color="#c9ecff"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#74c353"/>
+      <stop offset="100%" stop-color="#4d9b36"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#sky)"/>
+  <circle cx="96" cy="30" r="14" fill="#ffd94a"/>
+  <path d="M0 86 Q38 64 76 80 T128 74 L128 128 L0 128 Z" fill="url(#hill)"/>
+  <!-- Barn -->
+  <path d="M32 62 L64 38 L96 62 L96 102 L32 102 Z" fill="#d94436" stroke="#8f241b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 64 L64 34 L102 64" fill="none" stroke="#fff4e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="50" y="72" width="28" height="30" rx="3" fill="#fff4e0" stroke="#8f241b" stroke-width="2.5"/>
+  <path d="M50 72 L78 102 M78 72 L50 102" stroke="#8f241b" stroke-width="2.5"/>
+  <circle cx="64" cy="54" r="6" fill="#fff4e0" stroke="#8f241b" stroke-width="2"/>
+</svg>
