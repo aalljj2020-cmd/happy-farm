@@ -196,7 +196,7 @@
       } else if (target && target.type === 'tree') {
         const tree = state.trees.find(t => t.uid === target.uid);
         if (tree) {
-          menu = '<button type="button" data-context-action="tree-care" data-tree-uid="' + tree.uid + '">🌿 عناية</button>' +
+          menu = (tree.status === 'growing' && !tree.cared ? '<button type="button" data-context-action="tree-care" data-tree-uid="' + tree.uid + '">🌿 عناية</button>' : '') +
             (tree.status === 'ready' ? '<button type="button" data-context-action="tree-harvest" data-tree-uid="' + tree.uid + '">🧺 حصاد</button>' : '');
         }
       }
@@ -398,6 +398,13 @@
     });
     if (needOrchardRedraw) renderOrchard(state);
     if (needFarmRedrawForTree) renderFarmGrid(state);
+
+    let treeTileNeedsRefresh = false;
+    state.trees.forEach(tree => {
+      const treeTile = els.farmGrid && Array.from(els.farmGrid.querySelectorAll('.tree-object')).find(node => node.dataset.treeUid === tree.uid);
+      if (tree.status === 'ready' && treeTile && !treeTile.classList.contains('ready')) treeTileNeedsRefresh = true;
+    });
+    if (treeTileNeedsRefresh) renderFarmGrid(state);
 
     let needPastureRedraw = false;
     state.animals.forEach((animal) => {
