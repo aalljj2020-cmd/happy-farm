@@ -107,8 +107,12 @@
     } = HF.Data.GAME_CONFIG;
 
     const plots = [];
+    const boardSize = HF.Data.GAME_CONFIG.BOARD_SIZE || 20;
+    const farmSize = HF.Data.GAME_CONFIG.INITIAL_FARM_SIZE || 16;
     for (let i = 0; i < TOTAL_PLOTS; i++) {
-      const plot = createPlot(i, i < INITIAL_UNLOCKED_PLOTS);
+      const row = Math.floor(i / boardSize);
+      const col = i % boardSize;
+      const plot = createPlot(i, row < farmSize && col < farmSize);
       if (i === 0 || i === 1) {
         plot.status = 'ready';
         plot.cropId = 'wheat';
@@ -207,10 +211,18 @@
     merged.ui = Object.assign({}, base.ui, loaded.ui || {});
     merged.settings = Object.assign({}, base.settings, loaded.settings || {});
 
-    if (!Array.isArray(merged.plots) || merged.plots.length !== HF.Data.GAME_CONFIG.TOTAL_PLOTS) {
+    if (!Array.isArray(merged.plots)) {
       merged.plots = base.plots;
+    } else if (merged.plots.length !== HF.Data.GAME_CONFIG.TOTAL_PLOTS) {
+      const migrated = base.plots;
+      const oldWidth = merged.plots.length <= 20 ? 5 : (HF.Data.GAME_CONFIG.BOARD_SIZE || 20);
+      merged.plots.forEach((p, oldIndex) => {
+        const nextIndex = Math.floor(oldIndex / oldWidth) * (HF.Data.GAME_CONFIG.BOARD_SIZE || 20) + (oldIndex % oldWidth);
+        if (migrated[nextIndex] && p) migrated[nextIndex] = Object.assign(migrated[nextIndex], p, { index: nextIndex });
+      });
+      merged.plots = migrated;
     } else {
-      merged.plots = merged.plots.map((p, idx) => Object.assign(createPlot(idx, idx < 9), p));
+      merged.plots = merged.plots.map((p, idx) => Object.assign(createPlot(idx, idx < 256), p));
     }
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
