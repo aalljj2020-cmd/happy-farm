@@ -41,25 +41,70 @@
       return Number.isInteger(idx) ? idx : null;
     }
 
+    function placePlotAtPoint(clientX, clientY, silent) {
+      const state = getState();
+      const tool = state.ui.activeTool || 'smart';
+      if (tool !== 'smart' && tool !== 'plow') {
+        if (!silent) HF.UI.showToast('اختر أداة الحرث أولاً لوضع قطعة حقل جديدة.', 'info');
+        return null;
+      }
+      const rect = farmGrid.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const size = state.boardSize || 16;
+      const worldWidth = size * 56, worldHeight = size * 32;
+      const x = (clientX - rect.left) * worldWidth / rect.width;
+      const y = (clientY - rect.top) * worldHeight / rect.height;
+      const insetX = worldWidth / 2 - 28, insetY = worldHeight / 2 - 16;
+      if (insetX <= 0 || insetY <= 0 ||
+          Math.abs(x - worldWidth / 2) / insetX + Math.abs(y - worldHeight / 2) / insetY > 1) return null;
+      const tooClose = state.plots.some(plot => Number.isFinite(plot.x) && Number.isFinite(plot.y) &&
+        Math.abs(x - plot.x) / 26.5 + Math.abs(y - plot.y) / 14.5 < 2.12);
+      if (tooClose) {
+        if (!silent) HF.UI.showToast('اترك مسافة بسيطة بين قطع الحرث.', 'info');
+        return null;
+      }
+      const plot = {
+        index: state.plots.length, x, y, unlocked: true, status: 'empty',
+        cropId: null, watered: false, issue: null, issueChecked: false, progressSec: 0
+      };
+      state.plots.push(plot);
+      const result = HF.Actions.interactWithPlot(state, plot.index, tool, false);
+      if (result.ok) {
+        onStateChanged(result);
+        return plot.index;
+      }
+      state.plots.pop();
+      if (!silent && result.message) HF.UI.showToast(result.message, 'error');
+      return null;
+    }
+
     farmGrid.addEventListener('pointerdown', (e) => {
       if (HF.Camera && HF.Camera.isEnabled()) {
         cameraTap = { pointerId: e.pointerId, plotIndex: getPlotIndexAtPoint(e.clientX, e.clientY) };
         return;
       }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      const idx = getPlotIndexAtPoint(e.clientX, e.clientY);
-      if (idx === null) return;
-
+      let idx = getPlotIndexAtPoint(e.clientX, e.clientY);
       isDraggingPlots = true;
       visitedDuringDrag.clear();
+      if (idx === null) {
+        idx = placePlotAtPoint(e.clientX, e.clientY, false);
+        if (idx === null) { isDraggingPlots = false; return; }
+      } else {
+        applyPlotAction(idx, false);
+      }
       visitedDuringDrag.add(idx);
-      applyPlotAction(idx, false);
     });
 
     window.addEventListener('pointermove', (e) => {
       if (!isDraggingPlots) return;
-      const idx = getPlotIndexAtPoint(e.clientX, e.clientY);
-      if (idx === null || visitedDuringDrag.has(idx)) return;
+      let idx = getPlotIndexAtPoint(e.clientX, e.clientY);
+      if (idx === null) {
+        idx = placePlotAtPoint(e.clientX, e.clientY, true);
+        if (idx !== null) visitedDuringDrag.add(idx);
+        return;
+      }
+      if (visitedDuringDrag.has(idx)) return;
       visitedDuringDrag.add(idx);
       applyPlotAction(idx, true);
     });
@@ -69,8 +114,12 @@
       const viewport = document.getElementById('farm-viewport');
       const moved = viewport && viewport.dataset.cameraMoved === '1';
       const releasedIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
-      if (!moved && cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
-        applyPlotAction(cameraTap.plotIndex, false);
+      if (!moved) {
+        if (cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
+          applyPlotAction(cameraTap.plotIndex, false);
+        } else if (cameraTap.plotIndex === null && releasedIndex === null) {
+          placePlotAtPoint(e.clientX, e.clientY, false);
+        }
       }
       cameraTap = null;
       if (viewport) delete viewport.dataset.cameraMoved;
