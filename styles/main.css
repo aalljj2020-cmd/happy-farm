@@ -1470,3 +1470,45 @@ body {
 .farm-viewport.camera-enabled { cursor:grab; }
 .farm-viewport.camera-enabled.is-panning { cursor:grabbing; }
 .farm-camera-hint { min-height:18px; }
+
+
+/* Cursor-following item ghost, toolbar and contextual farm actions */
+.placement-ghost {
+  position:absolute; z-index:40; width:56px; height:32px; pointer-events:none;
+  display:flex; align-items:center; justify-content:center; opacity:.72;
+  border:2px dashed rgba(255,255,255,.95);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:rgba(255,255,255,.28);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));
+}
+.placement-ghost svg { width:52px; height:52px; }
+.placement-ghost.tree { width:56px; height:64px; border:0; clip-path:none; background:transparent; }
+.placement-ghost.tree svg { width:64px; height:64px; }
+.placement-ghost.seed,.placement-ghost.water,.placement-ghost.fertilizer { border:0; clip-path:none; background:transparent; font-size:27px; }
+.farm-camera-toolbar button[data-tool] { min-width:34px; height:32px; display:flex; align-items:center; justify-content:center; }
+.farm-camera-toolbar button[data-tool].active { background:linear-gradient(#ffe07d,#f0ab24); outline:2px solid #fff4c2; }
+.farm-context-actions {
+  position:absolute; z-index:35; top:52px; right:12px; display:flex; gap:6px;
+  padding:6px; border-radius:12px; background:rgba(255,249,226,.96);
+  border:1px solid #d5ad62; box-shadow:0 3px 12px rgba(0,0,0,.2);
+}
+.farm-context-actions[hidden] { display:none; }
+.farm-context-actions button {
+  border:1px solid #a97836; border-radius:9px; padding:7px 10px;
+  background:linear-gradient(#fff2bd,#e9bf62); color:#593a16;
+  font:800 13px inherit; cursor:pointer;
+}
+.tree-object {
+  position:absolute; z-index:8; width:56px; height:64px; padding:0;
+  border:0; background:transparent; cursor:pointer; overflow:visible;
+}
+.tree-object svg { width:64px; height:64px; filter:drop-shadow(0 3px 2px rgba(0,0,0,.28)); }
+.tree-object.ready { filter:drop-shadow(0 0 5px #ffe77c); }
+.tree-ready { position:absolute; top:-4px; right:-3px; font-size:14px; }
+.tree-progress { position:absolute; left:10px; right:10px; bottom:0; height:3px; border-radius:3px; background:linear-gradient(90deg,#f4d34d var(--tree-progress),rgba(255,255,255,.4) 0); }
+.orchard-card { display:none!important; }
+@media(max-width:680px) {
+ .farm-camera-toolbar { flex-wrap:wrap; max-width:calc(100% - 16px); }
+ .farm-camera-toolbar button[data-tool] { min-width:30px; }
+ .farm-context-actions { top:60px; right:6px; }
+}
