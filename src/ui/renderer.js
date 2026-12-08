@@ -373,8 +373,13 @@
     if (needGridRedraw) renderFarmGrid(state);
 
     let needOrchardRedraw = false;
+    let needFarmRedrawForTree = false;
     state.trees.forEach((tree) => {
       const card = els.orchardList && els.orchardList.querySelector(`[data-tree-uid="${tree.uid}"]`);
+      if (tree.status === 'ready') {
+        const treeTile = els.farmGrid && els.farmGrid.querySelector(`[data-tree-uid="${tree.uid}"]`);
+        if (treeTile && !treeTile.classList.contains('ready')) needFarmRedrawForTree = true;
+      }
       if (!card) return;
       if (tree.status === 'ready' && !card.classList.contains('ready')) {
         needOrchardRedraw = true;
@@ -392,6 +397,7 @@
       }
     });
     if (needOrchardRedraw) renderOrchard(state);
+    if (needFarmRedrawForTree) renderFarmGrid(state);
 
     let needPastureRedraw = false;
     state.animals.forEach((animal) => {
@@ -501,7 +507,8 @@
       .map((t) => {
         const locked = state.level < t.unlockLevel;
         const prod = PRODUCTS[t.productId];
-        const full = state.trees.length >= GAME_CONFIG.MAX_TREES;
+        const treeStock = Object.values(state.treeInventory || {}).reduce((sum, n) => sum + n, 0);
+        const full = state.trees.length + treeStock >= GAME_CONFIG.MAX_TREES;
         return `
           <div class="list-card ${locked ? 'locked' : ''}">
             <div class="list-card-art">${HF.Art.getItemSvg(t.id)}</div>
@@ -513,7 +520,7 @@
               ${
                 locked
                   ? `<span class="tag-locked">مستوى ${t.unlockLevel}</span>`
-                  : `<button type="button" class="btn btn-sm ${state.coins >= t.cost && !full ? 'btn-primary' : 'btn-muted'}" data-buy-tree="${t.id}">غرس ${t.cost} 🪙</button>`
+                  : `<button type="button" class="btn btn-sm ${state.coins >= t.cost && !full ? 'btn-primary' : 'btn-muted'}" data-buy-tree="${t.id}">شراء كيس ${t.cost} 🪙</button>`
               }
             </div>
           </div>`;
