@@ -56,6 +56,7 @@
         gesture = { x: e.clientX, y: e.clientY, ox: x, oy: y, moved: false };
         pinchStart = null;
       } else if (pointers.size === 2) {
+        viewport.dataset.cameraMoved = '1';
         const pts = Array.from(pointers.values());
         pinchStart = { distance: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), scale: scale };
         gesture = null;
