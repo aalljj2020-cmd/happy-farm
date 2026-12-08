@@ -198,11 +198,13 @@
           const ready = plot.status === 'ready';
           const ratio = Math.min(1, (plot.progressSec || 0) / crop.growSeconds);
           const art = HF.Art.getPlotPlantSvg(plot.cropId, ratio, ready);
-          plants = [[-22, 0], [0, -11], [0, 11], [22, 0]]
+          plants = [[0, -9], [-23, 2], [23, 2], [0, 14]]
             .map(([dx, dy]) => `<span class="plant" style="left:${52 + dx}px;top:${26 + dy}px">${art}</span>`)
             .join('');
           if (!ready) extra += `<span class="field-progress"><i style="width:${Math.round(ratio * 100)}%"></i></span>`;
-          if (plot.issue) extra += `<span class="field-alert">${plot.issue === 'bug' ? 'آفة!' : 'عشب!'}</span>`;
+          if (plot.issue) {
+            extra += `<span class="field-alert">${HF.Art.getIcon(plot.issue)}${plot.issue === 'bug' ? 'آفة' : 'عشب'}</span>`;
+          }
         }
         return `<div class="field ${plot.status}" data-field="${plot.id}" style="left:${c.x - 52}px;top:${c.y - 26}px">${fieldSvg(plot)}${plants}${extra}</div>`;
       })
@@ -239,7 +241,7 @@
         const x = 150 + i * 66;
         const ready = tree.status === 'ready';
         return `<button type="button" class="obj tree" data-thing="tree:${tree.uid}" aria-label="${TREES[tree.typeId].name}" style="${at(x, 590 + (x - 134) / 2)}">
-          ${HF.Art.getItemSvg(tree.typeId)}${ready ? '<span class="bubble">جاهز</span>' : ''}</button>`;
+          ${HF.Art.getTreeImage(tree.typeId, ready ? 1 : (tree.progressSec || 0) / TREES[tree.typeId].produceSeconds)}${ready ? '<span class="bubble">جاهز</span>' : ''}</button>`;
       })
       .join('');
 
@@ -250,7 +252,7 @@
         const x = 955 - i * 56;
         const note = animal.status === 'ready' ? 'جاهز' : animal.status === 'hungry' ? 'جائع' : '';
         return `<button type="button" class="obj animal" data-thing="animal:${animal.uid}" aria-label="${def.name}" style="${at(x, 565 + (966 - x) / 2 + (i % 2) * 34)}">
-          ${HF.Art.getItemSvg(animal.typeId)}${note ? `<span class="bubble ${animal.status}">${note}</span>` : ''}</button>`;
+          ${HF.Art.getAnimalImage(animal.typeId, animal.status === 'ready')}${note ? `<span class="bubble ${animal.status}">${note}</span>` : ''}</button>`;
       })
       .join('');
 

@@ -14,7 +14,7 @@ This document is written for any developer (or AI assistant) continuing work on 
   - `src/services/audio.js` (`HF.Audio`): Web Audio API procedural SFX + `navigator.vibrate`. Swap here for `@capacitor/haptics`.
   - `src/engine/gameState.js` (`HF.State`): Pure JSON state model (v2), automatic v1 -> v2 save migration in `sanitizeState`, offline elapsed simulation (`advanceSimulation`), and level-up math.
   - `src/engine/actions.js` (`HF.Actions`): Pure gameplay actions returning `{ ok, message?, effect? }`.
-  - `src/ui/svgArt.js` (`HF.Art`): Inline SVG sprites for crops, growth stages, trees, animals, products, and decorations.
+  - `src/ui/svgArt.js` (`HF.Art`): Painted images from `images/` (built from `assets/raw/` by `python3 tools/build_images.py`), with SVG for what is not painted yet. Exclude `assets/raw/` when packaging an APK.
   - `src/ui/renderer.js` (`HF.UI`): Isometric farm scene, field menu, seed sheet, 1s timer updates (`updateTimersOnly`), and modals.
   - `src/ui/input.js` (`HF.Input`): Unified Mouse & Touch controller (pan/pinch camera, plow/move modes, swipe tools; hit-testing via `HF.UI.worldToTile`).
   - `src/main.js` (`HF.App`): Boot, 1s tick, 5s autosave, `visibilitychange` / `pagehide` hooks.

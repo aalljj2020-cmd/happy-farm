@@ -95,9 +95,9 @@ body {
 
 .plant {
   position: absolute;
-  width: 34px;
-  height: 34px;
-  transform: translate(-50%, -80%);
+  width: 54px;
+  height: 54px;
+  transform: translate(-50%, -88%);
 }
 
 .plant .art-svg { width: 100%; height: 100%; }
@@ -166,9 +166,9 @@ body {
 button.obj { cursor: pointer; }
 .obj .art-svg { display: block; width: 100%; height: 100%; }
 .obj.building { width: 128px; height: 128px; }
-.obj.decor { width: 70px; height: 70px; }
-.obj.tree { width: 78px; height: 78px; }
-.obj.animal { width: 56px; height: 56px; }
+.obj.decor { width: 92px; height: 92px; }
+.obj.tree { width: 108px; height: 108px; }
+.obj.animal { width: 72px; height: 72px; }
 
 .obj-label {
   position: absolute;
@@ -264,7 +264,7 @@ button.obj { cursor: pointer; }
 
 .hud-money { display: flex; gap: 6px; }
 .money-pill { display: flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 10px; }
-.money-pill .ico { width: 20px; height: 20px; }
+.money-pill .ico { width: 22px; height: 22px; }
 .hud-menu { display: flex; gap: 5px; margin-inline-start: auto; }
 
 .hud-btn,
@@ -463,6 +463,9 @@ button.obj { cursor: pointer; }
 .mini-coin .art-svg { width: 100%; height: 100%; }
 
 .art-svg { width: 100%; height: 100%; }
+img.art-svg { display: block; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+
+.field-alert .art-svg { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin-inline-end: 3px; }
 
 .mini-progress { height: 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.25); overflow: hidden; }
 .mini-progress-fill { height: 100%; background: linear-gradient(90deg, #8be34f, #ffd43b); }
