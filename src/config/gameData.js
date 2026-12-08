@@ -17,9 +17,9 @@
   'use strict';
 
   const GAME_CONFIG = {
-    BOARD_SIZE: 20,
+    BOARD_SIZE: 16,
     INITIAL_FARM_SIZE: 16,
-    TOTAL_PLOTS: 400,
+    TOTAL_PLOTS: 256,
     INITIAL_UNLOCKED_PLOTS: 256,
     MAX_ANIMALS: 8,
     MAX_TREES: 6,
@@ -30,7 +30,7 @@
     ACTIVE_ORDERS_COUNT: 3,
     ORDER_BONUS_MULTIPLIER: 1.4,
     AUTOSAVE_INTERVAL_MS: 5000,
-    SAVE_VERSION: 2,
+    SAVE_VERSION: 3,
     NEIGHBOR_COOLDOWN_MS: 90 * 1000, // 90 seconds per neighbor visit action
   };
 
