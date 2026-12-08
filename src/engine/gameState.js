@@ -216,7 +216,7 @@
     const farmSize = Math.max(16, Number(loaded.farmSize) || 16);
     const boardSize = Math.max(farmSize + 4, Number(loaded.boardSize) || (Math.sqrt((loaded.plots || []).length) || 20));
     const oldPlots = Array.isArray(loaded.plots) ? loaded.plots : [];
-    const oldWidth = Math.max(1, Math.round(Math.sqrt(oldPlots.length)) || 20);
+    const oldWidth = oldPlots.length <= 20 ? 5 : (Math.round(Math.sqrt(oldPlots.length)) || 20);
     const resized = [];
     for (let row = 0; row < boardSize; row++) {
       for (let col = 0; col < boardSize; col++) {
