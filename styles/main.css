@@ -1373,3 +1373,53 @@ body {
 .plot-tile .plot-crop-name,.plot-tile .plot-timer,.plot-tile .plot-harvest-hint{font-size:7px;}
 .farm-viewport{overflow:hidden;}.farm-camera{width:max-content;}
 @media(max-width:600px){.farm-grid{grid-template-columns:repeat(20,32px);grid-auto-rows:23px;padding:16px;}.plot-tile{width:36px;height:26px;min-width:36px;}}
+
+
+/* True isometric diamond lattice: each plot is positioned by row/column coordinates */
+.farm-camera { width:max-content; min-width:0; }
+.farm-grid {
+  --iso-half-w:28px;
+  --iso-half-h:16px;
+  position:relative;
+  display:block;
+  width:max-content;
+  max-width:none;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  clip-path:none;
+  filter:drop-shadow(0 12px 8px rgba(35,75,28,.25));
+}
+.plot-tile {
+  position:absolute;
+  width:calc(var(--iso-half-w) * 2);
+  height:calc(var(--iso-half-h) * 2);
+  min-width:0;
+  aspect-ratio:auto;
+  margin:0;
+  padding:2px;
+  border:0!important;
+  border-radius:0;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  transform:none!important;
+}
+.plot-tile.empty { background:linear-gradient(145deg,#a9e878,#65b44b); }
+.plot-tile.plowed,.plot-tile.growing,.plot-tile.ready { background:repeating-linear-gradient(145deg,#80502b 0 7px,#603719 7px 10px); }
+.plot-tile.locked { background:repeating-linear-gradient(145deg,#315f2b 0 6px,#244c20 6px 12px); color:#d6e8bd; }
+.plot-tile.locked .plot-lock-icon { font-size:10px; opacity:.8; }
+.plot-lock-cost { display:none; }
+.plot-tile .plot-art { width:70%; min-height:0; flex:1; }
+.plot-tile .plot-footer { display:none; }
+.plot-tile .water-chip,.plot-tile .ready-chip,.plot-tile .issue-chip { top:12%; font-size:7px; }
+.plot-tile .plot-art .art-svg { width:76%; height:76%; }
+@media(max-width:620px) {
+  .farm-grid { --iso-half-w:22px; --iso-half-h:13px; }
+  .plot-tile { width:calc(var(--iso-half-w)*2); height:calc(var(--iso-half-h)*2); }
+  .plot-tile .plot-lock-icon { font-size:8px; }
+}
