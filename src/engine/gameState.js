@@ -99,23 +99,16 @@
 
   function createInitialState() {
     const {
-      TOTAL_PLOTS,
-      INITIAL_UNLOCKED_PLOTS,
       INITIAL_COINS,
       INITIAL_GEMS,
       SAVE_VERSION,
     } = HF.Data.GAME_CONFIG;
 
+    // The farm begins as one continuous empty grass surface.
+    // Individual plots are created only when the player chooses a position.
     const plots = [];
-    const boardSize = HF.Data.GAME_CONFIG.BOARD_SIZE || 20;
+    const boardSize = HF.Data.GAME_CONFIG.BOARD_SIZE || 16;
     const farmSize = HF.Data.GAME_CONFIG.INITIAL_FARM_SIZE || 16;
-    for (let i = 0; i < TOTAL_PLOTS; i++) {
-      const row = Math.floor(i / boardSize);
-      const col = i % boardSize;
-      const plot = createPlot(i, row < farmSize && col < farmSize);
-
-      plots.push(plot);
-    }
 
     const state = {
       version: SAVE_VERSION,
