@@ -27,7 +27,7 @@
       if (toggle) {
         toggle.classList.toggle('active', enabled);
         toggle.setAttribute('aria-pressed', String(enabled));
-        toggle.textContent = enabled ? '✓' : '↔';
+        toggle.textContent = enabled ? '🏹' : '🏹';
         toggle.title = enabled ? 'إيقاف تحريك الكاميرا' : 'تفعيل تحريك الكاميرا';
       }
       if (hint) hint.textContent = enabled
