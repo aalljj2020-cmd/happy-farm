@@ -14,6 +14,7 @@
     const farmGrid = document.getElementById('farm-grid');
     let isDraggingPlots = false;
     const visitedDuringDrag = new Set();
+    let cameraTap = null;
 
     function applyPlotAction(plotIndex, isDragStep) {
       const state = getState();
@@ -41,6 +42,10 @@
     }
 
     farmGrid.addEventListener('pointerdown', (e) => {
+      if (HF.Camera && HF.Camera.isEnabled()) {
+        cameraTap = { pointerId: e.pointerId, plotIndex: getPlotIndexAtPoint(e.clientX, e.clientY) };
+        return;
+      }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const idx = getPlotIndexAtPoint(e.clientX, e.clientY);
       if (idx === null) return;
@@ -57,6 +62,18 @@
       if (idx === null || visitedDuringDrag.has(idx)) return;
       visitedDuringDrag.add(idx);
       applyPlotAction(idx, true);
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!cameraTap || cameraTap.pointerId !== e.pointerId) return;
+      const viewport = document.getElementById('farm-viewport');
+      const moved = viewport && viewport.dataset.cameraMoved === '1';
+      const releasedIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
+      if (!moved && cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
+        applyPlotAction(cameraTap.plotIndex, false);
+      }
+      cameraTap = null;
+      if (viewport) delete viewport.dataset.cameraMoved;
     });
 
     function endDrag() {
