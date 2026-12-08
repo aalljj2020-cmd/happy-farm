@@ -60,7 +60,7 @@
       const tool = state.ui.activeTool || 'smart';
       const point = worldPointAt(clientX, clientY);
       let ghost = farmGrid.querySelector('.placement-ghost');
-      if (!point || !point.inside || !['plow','smart','tree','move'].includes(tool)) {
+      if (!point || !point.inside || !['plow','smart','tree','move','seed','water','fertilizer'].includes(tool)) {
         if (ghost) ghost.remove();
         return;
       }
@@ -71,7 +71,10 @@
       }
       let icon = tool === 'tree'
         ? HF.Art.getItemSvg(state.ui.selectedTreeId || 'apple_tree')
-        : tool === 'move' ? '✋' : '🪓';
+        : tool === 'move' ? '✋'
+        : tool === 'seed' ? HF.Art.getItemSvg(state.ui.selectedSeedId || 'wheat')
+        : tool === 'water' ? '🪣'
+        : tool === 'fertilizer' ? '🧪' : '🪓';
       ghost.innerHTML = icon;
       ghost.className = 'placement-ghost ' + tool;
       ghost.style.left = (point.x - 28) + 'px';
@@ -219,8 +222,16 @@
     });
 
     window.addEventListener('pointermove', (e) => {
+      if (HF.Camera && HF.Camera.isEnabled()) return;
+      const tool = getState().ui.activeTool || 'smart';
+      const overFarm = e.target && (e.target === farmGrid || farmGrid.contains(e.target));
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
         renderPlacementGhost(e.clientX, e.clientY);
+      } else if (overFarm && ['plow','smart','tree','seed','water','fertilizer'].includes(tool)) {
+        renderPlacementGhost(e.clientX, e.clientY);
+      } else if (!overFarm) {
+        const ghost = farmGrid.querySelector('.placement-ghost');
+        if (ghost) ghost.remove();
       }
     });
 
