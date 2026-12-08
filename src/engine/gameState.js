@@ -199,7 +199,7 @@
     merged.plots = savedPlots.map((plot, index) => Object.assign(
       createPlot(index, true),
       plot,
-      { index, unlocked: true }
+      { index, unlocked: true, issue: null, issueChecked: true }
     ));
     merged.farmSize = farmSize;
     merged.boardSize = boardSize;
