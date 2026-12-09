@@ -169,8 +169,8 @@
       const dx = (point.x - c.ORIGIN_X) / (c.TILE_W / 2);
       const dy = (point.y - c.ORIGIN_Y) / (c.TILE_H / 2);
       // Snap to the nearest isometric cell centre, but only by a small amount.
-      const gx = Math.round((dx + dy) / 2);
-      const gy = Math.round((dy - dx) / 2);
+      const gx = Math.floor((dx + dy) / 2) + 0.5;
+      const gy = Math.floor((dy - dx) / 2) + 0.5;
       const x = c.ORIGIN_X + (gx - gy) * c.TILE_W / 2;
       const y = c.ORIGIN_Y + (gx + gy) * c.TILE_H / 2;
       const corners = [[-.46,-.46],[-.46,.46],[.46,-.46],[.46,.46]];
@@ -461,6 +461,11 @@
       const toolBtn = e.target.closest('[data-tool]');
       if (toolBtn) {
         state.ui.activeTool = toolBtn.dataset.tool;
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+          const active = btn === toolBtn;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
         state.ui.contextTarget = null;
         HF.Audio.play('tap', state.settings);
         onStateChanged();
