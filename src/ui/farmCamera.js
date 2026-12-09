@@ -8,6 +8,7 @@
     const plus = document.getElementById('farm-zoom-in');
     const minus = document.getElementById('farm-zoom-out');
     const reset = document.getElementById('farm-zoom-reset');
+    const fullscreenButton = document.getElementById('farm-fullscreen-toggle');
     const toggle = document.getElementById('farm-camera-toggle');
     const hint = document.getElementById('farm-camera-hint');
     if (!viewport || !camera) return;
@@ -58,6 +59,37 @@
     if (minus) minus.addEventListener('click', () => zoom(scale - .15));
     if (reset) reset.addEventListener('click', () => { fit(); paint(); });
 
+    async function toggleFullscreenOrientation() {
+      if (!fullscreenButton) return;
+      try {
+        if (!document.fullscreenElement) {
+          const root = document.documentElement;
+          if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+          if (screen.orientation && screen.orientation.lock) {
+            try { await screen.orientation.lock('landscape'); } catch (_) { /* Some browsers only allow fullscreen without orientation lock. */ }
+          }
+        } else {
+          if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        if (!document.fullscreenElement) {
+          HF.UI && HF.UI.showToast('متصفحك لا يسمح بملء الشاشة من هذه الصفحة.', 'info');
+        }
+      }
+      updateFullscreenButton();
+      window.setTimeout(() => { fit(); paint(); }, 120);
+    }
+    function updateFullscreenButton() {
+      if (!fullscreenButton) return;
+      const active = Boolean(document.fullscreenElement);
+      fullscreenButton.textContent = active ? '↙' : '⛶';
+      fullscreenButton.title = active ? 'العودة إلى وضع الشاشة العادي' : 'ملء الشاشة بالعرض';
+      fullscreenButton.setAttribute('aria-pressed', String(active));
+    }
+    if (fullscreenButton) fullscreenButton.addEventListener('click', toggleFullscreenOrientation);
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+
     viewport.addEventListener('wheel', e => {
       if (!enabled) return;
       e.preventDefault();
@@ -67,9 +99,8 @@
     viewport.addEventListener('pointerdown', e => {
       if (!enabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
       if (e.target.closest && e.target.closest('[data-expand-block]')) return;
-      const movingSoilGhost = document.querySelector('.placement-ghost') &&
-        document.querySelector('[data-tool="plow"].active');
-      if (movingSoilGhost) {
+      if (viewport.dataset.movingSoilGhost === '1' ||
+          (e.target.closest && e.target.closest('[data-confirm-plow]'))) {
         viewport.dataset.movingSoilGhost = '1';
         return;
       }
@@ -129,7 +160,7 @@
     setMode(true);
     fit();
     paint();
-    window.addEventListener('resize', () => { fit(); paint(); });
+    window.addEventListener('resize', () => { fit(); paint(); updateFullscreenButton(); });
   }
 
   HF.Camera = {
