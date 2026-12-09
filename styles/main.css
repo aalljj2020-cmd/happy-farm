@@ -1627,7 +1627,7 @@ body { position:fixed; inset:0; }
 
 
 /* Short grass edging around each placed soil tile + seed selection panel */
-.plot-tile { isolation:isolate; filter:drop-shadow(0 1px 1px rgba(25,70,25,.35)); }
+.plot-tile { isolation:isolate; filter:drop-shadow(0 0 2px #8bcf5e) drop-shadow(0 2px 1px rgba(25,70,25,.35)); }
 .plot-tile::before {
   content:""; position:absolute; z-index:-1; inset:-3px;
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
