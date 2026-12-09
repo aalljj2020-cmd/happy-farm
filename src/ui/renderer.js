@@ -164,7 +164,7 @@
     // Deterministic pseudo-random so the scenery never shifts between renders.
     let seed = 7;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const horizon = 120;
+    const horizon = 650;
     let hills = '';
     [['#8fc4b0', 60, 0.9], ['#79b87a', 40, 1.3], ['#5fae56', 28, 1.7]].forEach(([col, amp, f], k) => {
       let d = 'M0,' + H;

@@ -1523,3 +1523,10 @@ body {
 .expand-btn small { font-size:12px; font-weight:800; }
 .expand-btn.poor { opacity:.7; filter:grayscale(.5); }
 .expand-btn:active { filter:brightness(1.2); }
+
+/* Painted world background (assets/world/background.webp) */
+.world-bg.has-image { background-size:cover; background-position:center top; background-color:#6fb83f; }
+.world-bg.has-image::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(180deg,transparent 0,transparent 33%,rgba(18,86,30,.30) 40%,rgba(18,86,30,.30) 100%);
+}

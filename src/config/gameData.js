@@ -37,9 +37,9 @@
     TILE_W: 56,
     TILE_H: 32,
     WORLD_W: 2400,
-    WORLD_H: 1500,
+    WORLD_H: 1900,
     ORIGIN_X: 1200,
-    ORIGIN_Y: 260,
+    ORIGIN_Y: 760,
     BLOCK_TILES: 4,        // each expansion opens a 4x4 tile block
     START_BLOCKS: 4,       // starting land = 4x4 blocks = 16x16 tiles
     MAX_BLOCKS_PER_SIDE: 8,
