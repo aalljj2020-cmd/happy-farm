@@ -1664,3 +1664,26 @@ body { position:fixed; inset:0; }
   .mobile-tool-stack button { width:39px; min-width:39px; height:39px; }
   .seed-picker-grid { grid-template-columns:1fr; }
 }
+
+
+/* Fullscreen landscape toggle and compact controls */
+#farm-fullscreen-toggle {
+  font-size:21px;
+  font-weight:900;
+  background:linear-gradient(#d9f4ff,#8fc8e8);
+  color:#24506a;
+  border-color:#77aeca;
+}
+.mobile-tool-stack button { position:relative; z-index:2; pointer-events:auto; }
+.mobile-hud,.game-menu,.menu-toggle { pointer-events:auto; }
+#farm-viewport { z-index:1; }
+.mobile-tool-stack { z-index:80; }
+.mobile-hud { z-index:90; }
+.mobile-farm-app:fullscreen { width:100vw; height:100vh; }
+.mobile-farm-app:fullscreen .farm-camera-shell { height:100vh; }
+@media (orientation:landscape) and (max-height:520px) {
+  .mobile-hud { top:5px; min-height:40px; padding:3px 7px; }
+  .mobile-tool-stack { right:8px; bottom:8px; gap:4px; padding:5px; }
+  .mobile-tool-stack button { width:36px; min-width:36px; height:36px; }
+  .mobile-hud .hud-player { min-width:70px; }
+}
