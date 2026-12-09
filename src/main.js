@@ -13,6 +13,7 @@
 (function (HF) {
   'use strict';
 
+  const DEV_RESET_BUILD = 'mobile-controls-soil-v3';
   let state = null;
   let tickTimer = null;
   let autosaveTimer = null;
@@ -51,6 +52,16 @@
   function boot() {
     HF.UI.cacheElements();
 
+    // Every developer build starts with a clean farm; only the game save key is cleared.
+    try {
+      const previousBuild = window.localStorage.getItem('happy_farm_dev_reset_build');
+      if (previousBuild !== DEV_RESET_BUILD) {
+        HF.Storage.clearState();
+        window.localStorage.setItem('happy_farm_dev_reset_build', DEV_RESET_BUILD);
+      }
+    } catch (_) {
+      HF.Storage.clearState();
+    }
     const loaded = HF.Storage.loadState();
     state = loaded ? HF.State.sanitizeState(loaded) : HF.State.createInitialState();
 
