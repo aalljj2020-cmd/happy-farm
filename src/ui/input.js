@@ -148,6 +148,8 @@
       return tree ? tree.dataset.treeUid : null;
     }
 
+    function stateForGhostTool() { return getState().ui.activeTool || 'smart'; }
+
     function showPlotContext(index) {
       const state = getState();
       state.ui.contextTarget = { type: 'plot', index };
@@ -209,6 +211,7 @@
     }
 
     let pendingPlacement = null;
+    let pendingPlowMovePointerId = null;
     let movingEntity = null;
 
     farmGrid.addEventListener('pointerdown', (e) => {
@@ -276,7 +279,10 @@
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (HF.Camera && HF.Camera.isEnabled()) return;
+      if (HF.Camera && HF.Camera.isEnabled()) {
+        if (pendingPlowMovePointerId === e.pointerId) showPlowPreview(e.clientX, e.clientY);
+        return;
+      }
       const tool = getState().ui.activeTool || 'smart';
       const overFarm = e.target && (e.target === farmGrid || farmGrid.contains(e.target));
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
@@ -304,6 +310,13 @@
 
     window.addEventListener('pointerup', (e) => {
       const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (pendingPlowMovePointerId === e.pointerId) {
+        pendingPlowMovePointerId = null;
+        cameraTap = null;
+        const viewport = document.getElementById('farm-viewport');
+        if (viewport) delete viewport.dataset.movingSoilGhost;
+        return;
+      }
       if (hit && hit.closest('[data-confirm-plow]')) {
         confirmPlowPreview();
         cameraTap = null;
