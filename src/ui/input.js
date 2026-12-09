@@ -360,8 +360,7 @@
           if (plot && plot.status === 'plowed') {
             state.ui.contextTarget = { type: 'plot', index: releasedIndex };
             HF.UI.openModal('seedPicker', state);
-          } else if (plot && (state.ui.activeTool || 'smart') === 'smart' &&
-              (plot.status === 'growing' || plot.status === 'ready')) showPlotContext(releasedIndex);
+          } else if (plot && (plot.status === 'growing' || plot.status === 'ready')) showPlotContext(releasedIndex);
           else applyPlotAction(releasedIndex, false);
         } else if (cameraTap.plotIndex === null && !cameraTap.treeUid && releasedIndex === null && !releasedTree) {
           if (state.ui.activeTool === 'seed') {
