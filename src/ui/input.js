@@ -303,6 +303,14 @@
     });
 
     window.addEventListener('pointerup', (e) => {
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (hit && hit.closest('[data-confirm-plow]')) {
+        confirmPlowPreview();
+        cameraTap = null;
+        const viewport = document.getElementById('farm-viewport');
+        if (viewport) delete viewport.dataset.cameraMoved;
+        return;
+      }
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
         const ghost = farmGrid.querySelector('.placement-ghost');
         if (ghost) ghost.remove();
