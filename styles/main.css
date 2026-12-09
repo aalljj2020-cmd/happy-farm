@@ -1725,3 +1725,30 @@ body { position:fixed; inset:0; }
   background:linear-gradient(145deg,#9a6a3b,#704321);
 }
 .plot-tile > * { position:relative; z-index:2; }
+
+
+/* Soil placement preview: grass rim, brown tilled centre, floating confirm bubble. */
+.placement-ghost.plow {
+  overflow:visible; clip-path:none; border:0; border-radius:0;
+  background:transparent; filter:none;
+}
+.placement-ghost.plow::before {
+  content:""; position:absolute; z-index:0; inset:-2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(145deg,#8fce5e,#5ca642);
+}
+.placement-ghost.plow::after {
+  content:""; position:absolute; z-index:1; inset:2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:repeating-linear-gradient(145deg,#8a5a32 0 5px,#704322 5px 8px);
+}
+.placement-ghost.plow.invalid::before { background:linear-gradient(145deg,#e36d5e,#b92f2f); }
+.placement-ghost.plow .placement-confirm {
+  position:absolute; z-index:3; pointer-events:auto;
+  left:50%; right:auto; top:-34px; transform:translateX(-50%);
+  width:30px; height:30px; padding:0; border:2px solid #fff; border-radius:50%;
+  color:#fff; background:#249c37; font:900 18px/1 Arial,sans-serif;
+  box-shadow:0 2px 7px rgba(0,0,0,.38);
+}
+.placement-ghost.plow.invalid .placement-confirm { background:#999; opacity:.72; }
+.placement-ghost.plow .ghost-check-label { display:none!important; }
