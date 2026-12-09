@@ -13,7 +13,7 @@
 (function (HF) {
   'use strict';
 
-  const DEV_RESET_BUILD = 'mobile-controls-soil-v5';
+  const DEV_RESET_BUILD = 'soil-bubble-cancel-buildings-upper-v6';
   let state = null;
   let tickTimer = null;
   let autosaveTimer = null;
