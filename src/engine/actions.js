@@ -269,6 +269,54 @@
     };
   }
 
+  /* ---- Land blocks (4x4 tiles each). Land only grows toward the bottom
+         (+gx = bottom-right, +gy = bottom-left), never toward the top corner. ---- */
+  function landSet(state) {
+    return new Set((state.land && state.land.blocks) || []);
+  }
+
+  function getExpandableBlocks(state) {
+    const max = HF.Data.GAME_CONFIG.MAX_BLOCKS_PER_SIDE;
+    const owned = landSet(state);
+    const out = [];
+    const seen = new Set();
+    owned.forEach((key) => {
+      const [bx, by] = key.split(',').map(Number);
+      [[bx + 1, by], [bx, by + 1]].forEach(([nx, ny]) => {
+        const k = nx + ',' + ny;
+        if (nx >= max || ny >= max || owned.has(k) || seen.has(k)) return;
+        seen.add(k);
+        out.push({ bx: nx, by: ny, key: k });
+      });
+    });
+    return out;
+  }
+
+  function getLandExpandCost(state) {
+    const { START_BLOCKS, LAND_EXPAND_BASE, LAND_EXPAND_STEP } = HF.Data.GAME_CONFIG;
+    const extra = Math.max(0, landSet(state).size - START_BLOCKS * START_BLOCKS);
+    return LAND_EXPAND_BASE + extra * LAND_EXPAND_STEP;
+  }
+
+  function expandLand(state, bx, by) {
+    const key = bx + ',' + by;
+    if (!getExpandableBlocks(state).some((b) => b.key === key)) {
+      return fail('لا يمكن توسيع الأرض في هذا المكان.', state);
+    }
+    const cost = getLandExpandCost(state);
+    if (state.coins < cost) return fail('تحتاج ' + cost + ' عملة لفتح قطعة أرض جديدة (4×4).', state);
+    state.coins -= cost;
+    state.land.blocks.push(key);
+    HF.Audio.play('coin', state.settings);
+    return { ok: true, message: 'تم فتح أرض جديدة 4×4 تربة! -' + cost + ' 🪙' };
+  }
+
+  function isPointOnLand(state, gx, gy) {
+    const n = HF.Data.GAME_CONFIG.BLOCK_TILES;
+    if (gx < 0 || gy < 0) return false;
+    return landSet(state).has(Math.floor(gx / n) + ',' + Math.floor(gy / n));
+  }
+
   function createExpansionPlot(index) {
     return { index, unlocked: false, status: 'empty', cropId: null, watered: false, issue: null, issueChecked: false, progressSec: 0 };
   }
@@ -599,6 +647,10 @@
   HF.Actions = {
     interactWithPlot,
     unlockPlot,
+    getExpandableBlocks,
+    getLandExpandCost,
+    expandLand,
+    isPointOnLand,
     buyFertilizer,
     buyTree,
     harvestTree,

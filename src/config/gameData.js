@@ -30,7 +30,21 @@
     ACTIVE_ORDERS_COUNT: 3,
     ORDER_BONUS_MULTIPLIER: 1.4,
     AUTOSAVE_INTERVAL_MS: 5000,
-    SAVE_VERSION: 4,
+    SAVE_VERSION: 5,
+    // World geometry (isometric, fixed). One soil tile = 56x32 px. The top corner
+    // of the farm land never moves, so existing items keep their position when
+    // the land expands toward the bottom / bottom-right / bottom-left.
+    TILE_W: 56,
+    TILE_H: 32,
+    WORLD_W: 2400,
+    WORLD_H: 1500,
+    ORIGIN_X: 1200,
+    ORIGIN_Y: 260,
+    BLOCK_TILES: 4,        // each expansion opens a 4x4 tile block
+    START_BLOCKS: 4,       // starting land = 4x4 blocks = 16x16 tiles
+    MAX_BLOCKS_PER_SIDE: 8,
+    LAND_EXPAND_BASE: 500,
+    LAND_EXPAND_STEP: 150,
     NEIGHBOR_COOLDOWN_MS: 90 * 1000, // 90 seconds per neighbor visit action
   };
 

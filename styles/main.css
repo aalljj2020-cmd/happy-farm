@@ -1433,14 +1433,7 @@ body {
   position:relative; display:block; padding:0; margin:0; max-width:none;
   border:0; border-radius:0; background:transparent; clip-path:none; filter:none;
 }
-.farm-grid::before {
-  content:""; position:absolute; inset:0; z-index:0;
-  background:
-    radial-gradient(ellipse at 50% 45%,rgba(202,239,151,.45),transparent 68%),
-    repeating-linear-gradient(35deg,rgba(255,255,255,.035) 0 2px,transparent 2px 12px),
-    linear-gradient(145deg,#83c95b,#65ad43 58%,#4f9638);
-  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
-}
+.farm-grid::before { content:none; }
 .plot-tile {
   position:absolute; z-index:1; box-sizing:border-box;
   width:calc(var(--iso-half-w)*2 - var(--plot-gap));
@@ -1512,3 +1505,21 @@ body {
  .farm-camera-toolbar button[data-tool] { min-width:30px; }
  .farm-context-actions { top:60px; right:6px; }
 }
+
+
+/* ===== World scene: background / land / expansion buttons ===== */
+.world-bg, .land-layer { position:absolute; inset:0; pointer-events:none; background-size:cover; background-position:center; }
+.world-bg { z-index:0; }
+.world-bg.has-image svg { opacity:0; }
+.land-layer { z-index:1; filter:drop-shadow(0 6px 5px rgba(20,60,20,.3)); }
+.farm-grid { z-index:2; }
+.expand-layer { position:absolute; inset:0; z-index:6; pointer-events:none; }
+.expand-btn {
+  position:absolute; transform:translate(-50%,-50%); pointer-events:auto;
+  min-width:78px; padding:7px 10px; border:2px dashed rgba(255,255,255,.95); border-radius:16px;
+  background:rgba(34,90,30,.55); color:#fff; font:900 22px/1 inherit; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px; text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.expand-btn small { font-size:12px; font-weight:800; }
+.expand-btn.poor { opacity:.7; filter:grayscale(.5); }
+.expand-btn:active { filter:brightness(1.2); }

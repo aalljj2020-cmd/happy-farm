@@ -43,15 +43,15 @@
 
     function worldPointAt(clientX, clientY) {
       const state = getState();
+      const c = HF.Data.GAME_CONFIG;
       const rect = farmGrid.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
-      const size = state.boardSize || 16;
-      const worldWidth = size * 56, worldHeight = size * 32;
-      const x = (clientX - rect.left) * worldWidth / rect.width;
-      const y = (clientY - rect.top) * worldHeight / rect.height;
-      const insetX = worldWidth / 2 - 28, insetY = worldHeight / 2 - 16;
-      const inside = insetX > 0 && insetY > 0 &&
-        Math.abs(x - worldWidth / 2) / insetX + Math.abs(y - worldHeight / 2) / insetY <= 1;
+      const x = (clientX - rect.left) * c.WORLD_W / rect.width;
+      const y = (clientY - rect.top) * c.WORLD_H / rect.height;
+      const dx = (x - c.ORIGIN_X) / (c.TILE_W / 2), dy = (y - c.ORIGIN_Y) / (c.TILE_H / 2);
+      const gx = (dx + dy) / 2, gy = (dy - dx) / 2;
+      // keep a half-tile margin so items never hang over the land edge
+      const inside = HF.Actions.isPointOnLand(state, gx, gy);
       return { x, y, inside };
     }
 
@@ -328,6 +328,13 @@
 
     document.addEventListener('click', (e) => {
       const state = getState();
+
+      const expandBtn = e.target.closest('[data-expand-block]');
+      if (expandBtn) {
+        const [bx, by] = expandBtn.dataset.expandBlock.split(',').map(Number);
+        onStateChanged(HF.Actions.expandLand(state, bx, by));
+        return;
+      }
 
       const toolBtn = e.target.closest('[data-tool]');
       if (toolBtn) {

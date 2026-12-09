@@ -97,6 +97,13 @@
     }
   }
 
+  function createStartLand() {
+    const n = HF.Data.GAME_CONFIG.START_BLOCKS || 4;
+    const blocks = [];
+    for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) blocks.push(bx + ',' + by);
+    return { blocks };
+  }
+
   function createInitialState() {
     const {
       INITIAL_COINS,
@@ -120,6 +127,7 @@
       plots,
       farmSize,
       boardSize,
+      land: createStartLand(),
       trees: [],
       treeInventory: {},
       animals: [],
@@ -203,6 +211,19 @@
     ));
     merged.farmSize = farmSize;
     merged.boardSize = boardSize;
+
+    // Land: owned 4x4 blocks. Older saves (v<5) kept positions relative to the
+    // top corner of a board; shift them to the fixed world origin.
+    const loadedBlocks = loaded.land && Array.isArray(loaded.land.blocks) ? loaded.land.blocks : null;
+    merged.land = { blocks: (loadedBlocks || createStartLand().blocks).filter((b) => /^\d+,\d+$/.test(b)) };
+    if (!merged.land.blocks.length) merged.land = createStartLand();
+    if ((Number(loaded.version) || 0) < 5) {
+      const { ORIGIN_X, ORIGIN_Y, TILE_W } = HF.Data.GAME_CONFIG;
+      const dx = ORIGIN_X - boardSize * (TILE_W / 2);
+      const dy = ORIGIN_Y;
+      merged.plots.forEach((p) => { if (Number.isFinite(p.x)) { p.x += dx; p.y += dy; } });
+      (Array.isArray(loaded.trees) ? loaded.trees : []).forEach((t) => { if (Number.isFinite(t.x)) { t.x += dx; t.y += dy; } });
+    }
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
     merged.treeInventory = Object.assign({}, loaded.treeInventory || {});

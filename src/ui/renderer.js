@@ -30,6 +30,9 @@
 
     els.decorSlots = document.getElementById('scenic-decor-slots');
     els.farmGrid = document.getElementById('farm-grid');
+    els.worldBg = document.getElementById('world-bg');
+    els.landLayer = document.getElementById('land-layer');
+    els.expandLayer = document.getElementById('expand-layer');
     els.orchardList = document.getElementById('orchard-list');
     els.orchardCount = document.getElementById('orchard-count');
     els.pastureList = document.getElementById('pasture-list');
@@ -141,9 +144,102 @@
       .join('');
   }
 
+  /* ---------- World scene: background + land (independent from the plots) ---------- */
+  const GC = () => HF.Data.GAME_CONFIG;
+  function gridToWorld(gx, gy) {
+    const c = GC();
+    return { x: c.ORIGIN_X + (gx - gy) * c.TILE_W / 2, y: c.ORIGIN_Y + (gx + gy) * c.TILE_H / 2 };
+  }
+  function blockPolygon(bx, by) {
+    const n = GC().BLOCK_TILES;
+    return [[bx * n, by * n], [(bx + 1) * n, by * n], [(bx + 1) * n, (by + 1) * n], [bx * n, (by + 1) * n]]
+      .map(([gx, gy]) => { const p = gridToWorld(gx, gy); return p.x + ',' + p.y; }).join(' ');
+  }
+
+  let bgBuilt = false;
+  function renderWorldBackground() {
+    if (!els.worldBg || bgBuilt) return;
+    bgBuilt = true;
+    const W = GC().WORLD_W, H = GC().WORLD_H;
+    // Deterministic pseudo-random so the scenery never shifts between renders.
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const horizon = 120;
+    let hills = '';
+    [['#8fc4b0', 60, 0.9], ['#79b87a', 40, 1.3], ['#5fae56', 28, 1.7]].forEach(([col, amp, f], k) => {
+      let d = 'M0,' + H;
+      for (let x = 0; x <= W; x += 80) d += ' L' + x + ',' + (horizon - 40 + k * 38 - Math.sin(x / 260 * f + k) * amp * .5);
+      hills += '<path d="' + d + ' L' + W + ',' + H + ' Z" fill="' + col + '"/>';
+    });
+    let clouds = '';
+    for (let i = 0; i < 9; i++) {
+      const cx = 150 + i * 270 + rnd() * 80, cy = 50 + rnd() * 120, r = 26 + rnd() * 22;
+      clouds += '<g fill="#fff" opacity=".92"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r * 2.2 + '" ry="' + r * .8 +
+        '"/><ellipse cx="' + (cx - r) + '" cy="' + (cy - r * .5) + '" rx="' + r * 1.1 + '" ry="' + r * .8 +
+        '"/><ellipse cx="' + (cx + r * .8) + '" cy="' + (cy - r * .6) + '" rx="' + r * 1.3 + '" ry="' + r * .9 + '"/></g>';
+    }
+    const L = GC();
+    let trees = '';
+    for (let i = 0; i < 170; i++) {
+      const x = rnd() * W, y = horizon + 20 + rnd() * (H - horizon - 20);
+      // keep the farm land (and its possible expansion) clear of scenery
+      if (Math.abs(x - L.ORIGIN_X) < 960 && y < L.ORIGIN_Y + 1080) continue;
+      const r = 20 + rnd() * 22;
+      const pine = rnd() < .35;
+      trees += '<g transform="translate(' + x.toFixed(0) + ',' + y.toFixed(0) + ')"><ellipse cx="0" cy="' + r * .55 + '" rx="' + r * .95 + '" ry="' + r * .32 + '" fill="rgba(20,60,20,.25)"/>' +
+        (pine
+          ? '<polygon points="0,' + (-r * 1.6) + ' ' + (r * .8) + ',' + (r * .5) + ' ' + (-r * .8) + ',' + (r * .5) + '" fill="#2e7d4a"/><polygon points="0,' + (-r * 1.1) + ' ' + (r * .9) + ',' + (r * .7) + ' ' + (-r * .9) + ',' + (r * .7) + '" fill="#2a6f44"/>'
+          : '<rect x="' + (-r * .1) + '" y="0" width="' + r * .2 + '" height="' + r * .6 + '" fill="#6b4a2a"/><circle cx="0" cy="' + (-r * .3) + '" r="' + r + '" fill="#3f9d46"/><circle cx="' + (-r * .3) + '" cy="' + (-r * .5) + '" r="' + r * .55 + '" fill="#58b85a"/>') +
+        '</g>';
+    }
+    els.worldBg.innerHTML =
+      '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+      '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5db7ef"/><stop offset="1" stop-color="#c7eafc"/></linearGradient>' +
+      '<linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#54a845"/><stop offset="1" stop-color="#3f8f38"/></linearGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#skyG)"/>' + clouds + hills +
+      '<rect y="' + (horizon + 60) + '" width="' + W + '" height="' + (H - horizon - 60) + '" fill="url(#grassG)"/>' + trees + '</svg>';
+    // Optional: your own painted background (assets/world/background.webp) is drawn over the generated one if it exists.
+    const img = new Image();
+    img.onload = () => {
+      els.worldBg.style.backgroundImage = 'url(./assets/world/background.webp)';
+      els.worldBg.classList.add('has-image');
+    };
+    img.src = './assets/world/background.webp';
+  }
+
+  function renderLandLayer(state) {
+    if (!els.landLayer) return;
+    const W = GC().WORLD_W, H = GC().WORLD_H;
+    const blocks = (state.land && state.land.blocks) || [];
+    const key = blocks.join('|');
+    if (els.landLayer.dataset.key === key) return;
+    els.landLayer.dataset.key = key;
+    const polys = blocks.map((b) => { const [bx, by] = b.split(',').map(Number); return blockPolygon(bx, by); });
+    const fill = polys.map((pts) => '<polygon points="' + pts + '" fill="url(#landG)" stroke="#8fd55f" stroke-width="1.5" stroke-linejoin="round"/>').join('');
+    const edge = polys.map((pts) => '<polygon points="' + pts + '" fill="#2f6b2a" transform="translate(0,7)"/>').join('');
+    els.landLayer.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+      '<defs><pattern id="mow" width="56" height="32" patternUnits="userSpaceOnUse"><rect width="56" height="32" fill="#8fd35a"/><path d="M0 16 L28 0 L56 16 L28 32Z" fill="rgba(255,255,255,.07)"/></pattern>' +
+      '<linearGradient id="landG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bdc63"/><stop offset="1" stop-color="#82c84e"/></linearGradient></defs>' +
+      edge + fill + '</svg>';
+  }
+
+  function renderExpandButtons(state) {
+    if (!els.expandLayer) return;
+    const cost = HF.Actions.getLandExpandCost(state);
+    const n = GC().BLOCK_TILES;
+    els.expandLayer.innerHTML = HF.Actions.getExpandableBlocks(state).map((b) => {
+      const c = gridToWorld(b.bx * n + n / 2, b.by * n + n / 2);
+      const can = state.coins >= cost;
+      return '<button type="button" class="expand-btn' + (can ? '' : ' poor') + '" data-expand-block="' + b.key +
+        '" style="left:' + c.x + 'px;top:' + c.y + 'px" aria-label="فتح أرض جديدة 4×4">＋<small>' + cost + ' 🪙</small></button>';
+    }).join('');
+  }
+
   function renderFarmGrid(state) {
     const { CROPS, TREES } = HF.Data;
-    const boardSize = state.boardSize || 16;
+    renderWorldBackground();
+    renderLandLayer(state);
+    renderExpandButtons(state);
     const halfW = 28, halfH = 16, gap = 3;
     const plotsHtml = state.plots.map((plot) => {
       const left = Number(plot.x) - halfW + gap / 2;
@@ -179,8 +275,8 @@
     els.farmGrid.style.setProperty('--iso-half-w', halfW + 'px');
     els.farmGrid.style.setProperty('--iso-half-h', halfH + 'px');
     els.farmGrid.style.setProperty('--plot-gap', gap + 'px');
-    els.farmGrid.style.width = (boardSize * halfW * 2) + 'px';
-    els.farmGrid.style.height = (boardSize * halfH * 2) + 'px';
+    els.farmGrid.style.width = GC().WORLD_W + 'px';
+    els.farmGrid.style.height = GC().WORLD_H + 'px';
     els.farmGrid.innerHTML = plotsHtml + treesHtml;
 
     if (els.contextActions) {

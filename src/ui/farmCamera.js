@@ -13,6 +13,13 @@
     if (!viewport || !camera) return;
 
     let enabled = false, scale = 1, x = 0, y = 0;
+    // Fit the starting 16x16 land in the viewport, centred on the land (not on the world).
+    function fit() {
+      const c = HF.Data.GAME_CONFIG;
+      const landW = c.START_BLOCKS * c.BLOCK_TILES * c.TILE_W, landH = c.START_BLOCKS * c.BLOCK_TILES * c.TILE_H;
+      scale = Math.max(.3, Math.min(1.4, viewport.clientWidth * .96 / landW, viewport.clientHeight * .92 / landH));
+      x = 0; y = (c.WORLD_H / 2 - (c.ORIGIN_Y + landH / 2)) * scale;
+    }
     let pointers = new Map(), gesture = null, pinchStart = null;
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -20,7 +27,7 @@
       camera.style.transform = 'translate(calc(-50% + ' + x + 'px), calc(-50% + ' + y + 'px)) scale(' + scale + ')';
       if (label) label.textContent = Math.round(scale * 100) + '%';
     }
-    function zoom(next) { scale = clamp(next, .55, 2); paint(); }
+    function zoom(next) { scale = clamp(next, .3, 2); paint(); }
     function setMode(next) {
       enabled = Boolean(next);
       viewport.classList.toggle('camera-enabled', enabled);
@@ -38,7 +45,7 @@
     if (toggle) toggle.addEventListener('click', () => setMode(!enabled));
     if (plus) plus.addEventListener('click', () => zoom(scale + .15));
     if (minus) minus.addEventListener('click', () => zoom(scale - .15));
-    if (reset) reset.addEventListener('click', () => { scale = 1; x = 0; y = 0; paint(); });
+    if (reset) reset.addEventListener('click', () => { fit(); paint(); });
 
     viewport.addEventListener('wheel', e => {
       if (!enabled) return;
@@ -48,6 +55,7 @@
 
     viewport.addEventListener('pointerdown', e => {
       if (!enabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (e.target.closest && e.target.closest('[data-expand-block]')) return;
       e.preventDefault();
       viewport.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -101,6 +109,7 @@
     viewport.addEventListener('pointerup', end);
     viewport.addEventListener('pointercancel', end);
     setMode(false);
+    fit();
     paint();
   }
 
