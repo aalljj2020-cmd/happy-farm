@@ -163,6 +163,25 @@
     }
 
     let pendingPlowPreview = null;
+    let pendingPlacement = null;
+    let pendingPlowMovePointerId = null;
+    let soilPinchActive = false;
+    let movingEntity = null;
+
+    function cancelPlowPreview() {
+      pendingPlowPreview = null;
+      pendingPlowMovePointerId = null;
+      soilPinchActive = false;
+      cameraTap = null;
+      const ghost = farmGrid.querySelector('.placement-ghost');
+      if (ghost) ghost.remove();
+      const viewport = document.getElementById('farm-viewport');
+      if (viewport) {
+        delete viewport.dataset.movingSoilGhost;
+        delete viewport.dataset.cameraMoved;
+      }
+    }
+
     function showPlowPreview(clientX, clientY) {
       const state = getState();
       const point = worldPointAt(clientX, clientY);
@@ -198,8 +217,7 @@
       ghost.className = 'placement-ghost plow ' + (valid ? 'valid' : 'invalid');
       ghost.style.left = (x - 28) + 'px';
       ghost.style.top = (y - 16) + 'px';
-      ghost.innerHTML = '<span class="ghost-check-label">' + (valid ? '✓' : '×') +
-        '</span><button type="button" class="placement-confirm" data-confirm-plow ' +
+      ghost.innerHTML = '<button type="button" class="placement-confirm" data-confirm-plow ' +
         (valid ? '' : 'disabled') + ' aria-label="تأكيد وضع التربة">✓</button>';
       farmGrid.appendChild(ghost);
       pendingPlowPreview = { x, y, valid };
@@ -229,12 +247,11 @@
       }
     }
 
-    let pendingPlacement = null;
-    let pendingPlowMovePointerId = null;
-    let soilPinchActive = false;
-    let movingEntity = null;
-
     farmGrid.addEventListener('pointerdown', (e) => {
+      if (e.target.closest && e.target.closest('[data-confirm-plow]')) {
+        e.preventDefault();
+        return;
+      }
       if (HF.Camera && HF.Camera.isEnabled()) {
         const viewport = document.getElementById('farm-viewport');
         if (pendingPlowMovePointerId !== null && pendingPlowMovePointerId !== e.pointerId) {
@@ -449,6 +466,7 @@
         const ghost = farmGrid.querySelector('.placement-ghost');
         if (ghost) ghost.remove();
       }
+      if (pendingPlowMovePointerId === e.pointerId) cancelPlowPreview();
       endDrag();
     });
 
@@ -485,9 +503,12 @@
 
       const toolBtn = e.target.closest('[data-tool]');
       if (toolBtn) {
-        state.ui.activeTool = toolBtn.dataset.tool;
+        const requestedTool = toolBtn.dataset.tool;
+        const nextTool = requestedTool === 'plow' && state.ui.activeTool === 'plow' ? 'smart' : requestedTool;
+        if (nextTool !== 'plow') cancelPlowPreview();
+        state.ui.activeTool = nextTool;
         document.querySelectorAll('[data-tool]').forEach(btn => {
-          const active = btn === toolBtn;
+          const active = btn.dataset.tool === nextTool;
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-pressed', String(active));
         });
