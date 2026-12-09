@@ -208,7 +208,7 @@
       const overlapsTree = (state.trees || []).some(tree =>
         Math.hypot((x - tree.x) / 42, (y - tree.y) / 27) < 1
       );
-      const buildings = [{x:1490,y:950},{x:1662,y:950},{x:1834,y:950}];
+      const buildings = [{x:1450,y:620},{x:1662,y:620},{x:1874,y:620}];
       const overlapsBuilding = buildings.some(b => Math.abs(x-b.x) < 66 && Math.abs(y-b.y) < 58);
       const valid = Boolean(insideLand && !overlapsPlot && !overlapsTree && !overlapsBuilding);
       let ghost = farmGrid.querySelector('.placement-ghost');
