@@ -231,10 +231,20 @@
 
     let pendingPlacement = null;
     let pendingPlowMovePointerId = null;
+    let soilPinchActive = false;
     let movingEntity = null;
 
     farmGrid.addEventListener('pointerdown', (e) => {
       if (HF.Camera && HF.Camera.isEnabled()) {
+        const viewport = document.getElementById('farm-viewport');
+        if (pendingPlowMovePointerId !== null && pendingPlowMovePointerId !== e.pointerId) {
+          pendingPlowMovePointerId = null;
+          soilPinchActive = true;
+          if (viewport) delete viewport.dataset.movingSoilGhost;
+          cameraTap = null;
+          return;
+        }
+        if (soilPinchActive) return;
         if (e.target.closest && e.target.closest('[data-confirm-plow]')) return;
         const state = getState();
         const tool = state.ui.activeTool || 'smart';
@@ -338,6 +348,11 @@
     });
 
     window.addEventListener('pointerup', (e) => {
+      if (soilPinchActive) {
+        soilPinchActive = false;
+        cameraTap = null;
+        return;
+      }
       const hit = document.elementFromPoint(e.clientX, e.clientY);
       if (hit && hit.closest('[data-confirm-plow]')) {
         pendingPlowMovePointerId = null;
