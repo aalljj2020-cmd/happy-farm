@@ -142,7 +142,7 @@
       return null;
     }
 
-    function getTreeAtPoint(clientX, clientY) {
+    function getBuildingAtPoint(clientX, clientY) {\n      const el = document.elementFromPoint(clientX, clientY);\n      const building = el && el.closest('[data-world-building]');\n      return building ? building.dataset.worldBuilding : null;\n    }\n\n    function getTreeAtPoint(clientX, clientY) {
       const el = document.elementFromPoint(clientX, clientY);
       const tree = el && el.closest('[data-tree-uid]');
       return tree ? tree.dataset.treeUid : null;
@@ -152,6 +152,60 @@
       const state = getState();
       state.ui.contextTarget = { type: 'plot', index };
       onStateChanged();
+    }
+
+    let pendingPlowPreview = null;
+    function showPlowPreview(clientX, clientY) {
+      const state = getState();
+      const point = worldPointAt(clientX, clientY);
+      if (!point) return;
+      let x = point.x, y = point.y;
+      // Gentle magnet: snap only when the candidate is already close to a neighbouring tile.
+      const offsets = [[56,0],[-56,0],[0,32],[0,-32],[28,16],[-28,16],[28,-16],[-28,-16]];
+      let nearest = null, nearestDistance = 10;
+      state.plots.forEach(plot => offsets.forEach(([dx,dy]) => {
+        const d = Math.hypot(x - (plot.x + dx), y - (plot.y + dy));
+        if (d < nearestDistance) { nearestDistance = d; nearest = { x: plot.x + dx, y: plot.y + dy }; }
+      }));
+      if (nearest) { x = nearest.x; y = nearest.y; }
+      const validLand = HF.Actions.isPointOnLand(state,
+        ((x - HF.Data.GAME_CONFIG.ORIGIN_X) / (HF.Data.GAME_CONFIG.TILE_W / 2) +
+         (y - HF.Data.GAME_CONFIG.ORIGIN_Y) / (HF.Data.GAME_CONFIG.TILE_H / 2)) / 2,
+        ((y - HF.Data.GAME_CONFIG.ORIGIN_Y) / (HF.Data.GAME_CONFIG.TILE_H / 2) -
+         (x - HF.Data.GAME_CONFIG.ORIGIN_X) / (HF.Data.GAME_CONFIG.TILE_W / 2)) / 2);
+      const overlapsPlot = state.plots.some(plot =>
+        Math.abs(x - plot.x) / 26.5 + Math.abs(y - plot.y) / 14.5 < 2.12
+      );
+      const overlapsTree = (state.trees || []).some(tree =>
+        Math.hypot((x - tree.x) / 56, (y - tree.y) / 32) < 1.15
+      );
+      const buildingSpots = [{x:2440,y:940},{x:2630,y:1040},{x:2810,y:1150}];
+      const overlapsBuilding = buildingSpots.some(b => Math.abs(x-b.x) < 72 && Math.abs(y-b.y) < 62);
+      const valid = Boolean(point.inside && validLand && !overlapsPlot && !overlapsTree && !overlapsBuilding);
+      let ghost = farmGrid.querySelector('.placement-ghost');
+      if (ghost) ghost.remove();
+      ghost = document.createElement('div');
+      ghost.className = 'placement-ghost plow ' + (valid ? 'valid' : 'invalid');
+      ghost.style.left = (x - 28) + 'px';
+      ghost.style.top = (y - 16) + 'px';
+      ghost.innerHTML = '<span class="ghost-check-label">' + (valid ? '✓' : '×') +
+        '</span><button type="button" class="placement-confirm" data-confirm-plow ' +
+        (valid ? '' : 'disabled') + ' aria-label="تأكيد وضع التربة">✓</button>';
+      farmGrid.appendChild(ghost);
+      pendingPlowPreview = { x, y, valid };
+    }
+
+    function confirmPlowPreview() {
+      if (!pendingPlowPreview || !pendingPlowPreview.valid) return;
+      const p = pendingPlowPreview;
+      const rect = farmGrid.getBoundingClientRect();
+      const c = HF.Data.GAME_CONFIG;
+      const clientX = rect.left + p.x * rect.width / c.WORLD_W;
+      const clientY = rect.top + p.y * rect.height / c.WORLD_H;
+      pendingPlowPreview = null;
+      const ghost = farmGrid.querySelector('.placement-ghost');
+      if (ghost) ghost.remove();
+      placePlotAtPoint(clientX, clientY, false);
     }
 
     let pendingPlacement = null;
@@ -286,16 +340,29 @@
       const releasedIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
       const releasedTree = getTreeAtPoint(e.clientX, e.clientY);
       if (!moved) {
-        if (cameraTap.treeUid && releasedTree === cameraTap.treeUid) {
+        const buildingId = getBuildingAtPoint(e.clientX, e.clientY) || cameraTap.buildingId;
+        if (buildingId) {
+          const modalName = buildingId === 'barn' ? 'barn' : buildingId === 'kitchen' ? 'kitchen' : 'orders';
+          HF.UI.openModal(modalName, state);
+        } else if (cameraTap.treeUid && releasedTree === cameraTap.treeUid) {
           state.ui.contextTarget = { type: 'tree', uid: cameraTap.treeUid };
           onStateChanged();
         } else if (cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
           const plot = state.plots.find(p => p.index === releasedIndex);
-          if (plot && (state.ui.activeTool || 'smart') === 'smart' &&
+          if (plot && plot.status === 'plowed') {
+            state.ui.contextTarget = { type: 'plot', index: releasedIndex };
+            HF.UI.openModal('seedPicker', state);
+          } else if (plot && (state.ui.activeTool || 'smart') === 'smart' &&
               (plot.status === 'growing' || plot.status === 'ready')) showPlotContext(releasedIndex);
           else applyPlotAction(releasedIndex, false);
         } else if (cameraTap.plotIndex === null && !cameraTap.treeUid && releasedIndex === null && !releasedTree) {
-          placePlotAtPoint(e.clientX, e.clientY, false);
+          if (state.ui.activeTool === 'seed') {
+            state.ui.activeTool = 'smart';
+            state.ui.contextTarget = null;
+            onStateChanged();
+          } else if ((state.ui.activeTool || 'smart') === 'plow' || (state.ui.activeTool || 'smart') === 'smart') {
+            showPlowPreview(e.clientX, e.clientY);
+          }
         }
       }
       cameraTap = null;
@@ -328,6 +395,27 @@
 
     document.addEventListener('click', (e) => {
       const state = getState();
+
+      const menuToggle = e.target.closest('#menu-toggle');
+      const gameMenu = document.getElementById('game-menu');
+      if (menuToggle && gameMenu) {
+        gameMenu.hidden = !gameMenu.hidden;
+        menuToggle.setAttribute('aria-expanded', String(!gameMenu.hidden));
+        return;
+      }
+      if (gameMenu && !e.target.closest('#game-menu') && !menuToggle) {
+        gameMenu.hidden = true;
+        const toggle = document.getElementById('menu-toggle');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+      }
+
+      const confirmPlow = e.target.closest('[data-confirm-plow]');
+      if (confirmPlow) {
+        e.preventDefault();
+        e.stopPropagation();
+        confirmPlowPreview();
+        return;
+      }
 
       const expandBtn = e.target.closest('[data-expand-block]');
       if (expandBtn) {
@@ -463,8 +551,13 @@
         state.ui.selectedSeedId = pickSeedCloseBtn.dataset.pickSeedClose;
         state.ui.activeTool = 'seed';
         HF.Audio.play('tap', state.settings);
+        const target = state.ui.contextTarget;
         HF.UI.closeModal();
-        onStateChanged();
+        if (target && target.type === 'plot') {
+          state.ui.contextTarget = null;
+          const result = HF.Actions.interactWithPlot(state, target.index, 'seed', false);
+          onStateChanged(result);
+        } else onStateChanged();
         return;
       }
 
