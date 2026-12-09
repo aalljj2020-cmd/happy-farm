@@ -276,9 +276,9 @@
     els.farmGrid.style.width = GC().WORLD_W + 'px';
     els.farmGrid.style.height = GC().WORLD_H + 'px';
     const buildingsHtml = [
-      { id: 'barn', label: 'الحظيرة', icon: '🏚️', x: 1680, y: 700 },
-      { id: 'kitchen', label: 'المصانع', icon: '🏭', x: 1810, y: 700 },
-      { id: 'orders', label: 'شاحنة الطلبات', icon: '🚚', x: 1940, y: 700 }
+      { id: 'barn', label: 'الحظيرة', icon: '🏚️', x: 1490, y: 950 },
+      { id: 'kitchen', label: 'المصانع', icon: '🏭', x: 1662, y: 950 },
+      { id: 'orders', label: 'شاحنة الطلبات', icon: '🚚', x: 1834, y: 950 }
     ].map(b => '<button type="button" class="world-building" data-world-building="' + b.id +
       '" data-open-modal="' + b.id + '" style="left:' + (b.x - 52) + 'px;top:' + (b.y - 76) +
       'px" aria-label="' + b.label + '"><span class="building-art">' + b.icon +
