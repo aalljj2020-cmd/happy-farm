@@ -207,7 +207,18 @@
       pendingPlowPreview = null;
       const ghost = farmGrid.querySelector('.placement-ghost');
       if (ghost) ghost.remove();
-      placePlotAtPoint(clientX, clientY, false);
+      const placed = placePlotAtPoint(clientX, clientY, false);
+      if (placed !== null && placed !== undefined) {
+        // Keep the next soil tile ready beside the one just placed.
+        const offsets = [[28,16],[-28,16],[28,-16],[-28,-16]];
+        const nextRect = farmGrid.getBoundingClientRect();
+        for (const [ox,oy] of offsets) {
+          const nx = nextRect.left + (p.x + ox) * nextRect.width / c.WORLD_W;
+          const ny = nextRect.top + (p.y + oy) * nextRect.height / c.WORLD_H;
+          showPlowPreview(nx, ny);
+          if (pendingPlowPreview && pendingPlowPreview.valid) break;
+        }
+      }
     }
 
     let pendingPlacement = null;
@@ -384,7 +395,7 @@
           onStateChanged();
         } else if (cameraTap.plotIndex !== null && releasedIndex === cameraTap.plotIndex) {
           const plot = state.plots.find(p => p.index === releasedIndex);
-          if (plot && plot.status === 'plowed') {
+          if (plot && plot.status === 'plowed' && state.ui.activeTool !== 'seed') {
             state.ui.contextTarget = { type: 'plot', index: releasedIndex };
             HF.UI.openModal('seedPicker', state);
           } else if (plot && (plot.status === 'growing' || plot.status === 'ready')) showPlotContext(releasedIndex);
