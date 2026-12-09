@@ -119,9 +119,11 @@
     }
     viewport.addEventListener('pointerup', end);
     viewport.addEventListener('pointercancel', end);
-    setMode(false);
+    // Touch dragging always pans the world; there is no separate camera mode.
+    setMode(true);
     fit();
     paint();
+    window.addEventListener('resize', () => { fit(); paint(); });
   }
 
   HF.Camera = {
