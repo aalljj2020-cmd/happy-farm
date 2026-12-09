@@ -13,7 +13,7 @@
 (function (HF) {
   'use strict';
 
-  const DEV_RESET_BUILD = 'mobile-controls-soil-v3';
+  const DEV_RESET_BUILD = 'mobile-controls-soil-v4';
   let state = null;
   let tickTimer = null;
   let autosaveTimer = null;
