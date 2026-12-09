@@ -310,18 +310,22 @@
 
     window.addEventListener('pointerup', (e) => {
       const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (hit && hit.closest('[data-confirm-plow]')) {
+        pendingPlowMovePointerId = null;
+        confirmPlowPreview();
+        cameraTap = null;
+        const viewport = document.getElementById('farm-viewport');
+        if (viewport) {
+          delete viewport.dataset.cameraMoved;
+          delete viewport.dataset.movingSoilGhost;
+        }
+        return;
+      }
       if (pendingPlowMovePointerId === e.pointerId) {
         pendingPlowMovePointerId = null;
         cameraTap = null;
         const viewport = document.getElementById('farm-viewport');
         if (viewport) delete viewport.dataset.movingSoilGhost;
-        return;
-      }
-      if (hit && hit.closest('[data-confirm-plow]')) {
-        confirmPlowPreview();
-        cameraTap = null;
-        const viewport = document.getElementById('farm-viewport');
-        if (viewport) delete viewport.dataset.cameraMoved;
         return;
       }
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
