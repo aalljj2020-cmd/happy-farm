@@ -461,14 +461,6 @@
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
       }
 
-      const confirmPlow = e.target.closest('[data-confirm-plow]');
-      if (confirmPlow) {
-        e.preventDefault();
-        e.stopPropagation();
-        confirmPlowPreview();
-        return;
-      }
-
       const expandBtn = e.target.closest('[data-expand-block]');
       if (expandBtn) {
         const [bx, by] = expandBtn.dataset.expandBlock.split(',').map(Number);
