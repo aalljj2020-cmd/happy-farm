@@ -99,11 +99,16 @@
     viewport.addEventListener('pointerdown', e => {
       if (!enabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
       if (e.target.closest && e.target.closest('[data-expand-block]')) return;
-      if (viewport.dataset.movingSoilGhost === '1' ||
-          (e.target.closest && e.target.closest('[data-confirm-plow]'))) {
-        viewport.dataset.movingSoilGhost = '1';
+      if (viewport.dataset.movingSoilGhost === '1') {
+        // Track the first soil-placement finger without panning; a second finger can still pinch-zoom.
+        e.preventDefault();
+        viewport.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+        gesture = null;
+        pinchStart = null;
         return;
       }
+      if (e.target.closest && e.target.closest('[data-confirm-plow]')) return;
       e.preventDefault();
       viewport.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
