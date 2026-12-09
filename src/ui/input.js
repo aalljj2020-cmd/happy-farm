@@ -497,6 +497,9 @@
 
       const modalTrigger = e.target.closest('[data-open-modal]');
       if (modalTrigger) {
+        if (gameMenu) gameMenu.hidden = true;
+        const menuButton = document.getElementById('menu-toggle');
+        if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
         HF.Audio.play('tap', state.settings);
         HF.UI.openModal(modalTrigger.dataset.openModal, state);
         return;
