@@ -67,6 +67,12 @@
     viewport.addEventListener('pointerdown', e => {
       if (!enabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
       if (e.target.closest && e.target.closest('[data-expand-block]')) return;
+      const movingSoilGhost = document.querySelector('.placement-ghost') &&
+        document.querySelector('[data-tool="plow"].active');
+      if (movingSoilGhost) {
+        viewport.dataset.movingSoilGhost = '1';
+        return;
+      }
       e.preventDefault();
       viewport.setPointerCapture(e.pointerId);
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
