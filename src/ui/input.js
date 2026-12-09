@@ -120,7 +120,7 @@
       if (tool !== 'smart' && tool !== 'plow') return null;
       const tooClose = state.plots.some(plot =>
         Number.isFinite(plot.x) && Number.isFinite(plot.y) &&
-        Math.abs(x - plot.x) / 26.5 + Math.abs(y - plot.y) / 14.5 < 2.12
+        Math.abs(x - plot.x) / 28 + Math.abs(y - plot.y) / 16 < 1.88
       );
       if (tooClose) {
         if (!silent) HF.UI.showToast('اترك مسافة بسيطة بين قطع الحرث.', 'info');
@@ -142,7 +142,11 @@
       return null;
     }
 
-    function getBuildingAtPoint(clientX, clientY) {\n      const el = document.elementFromPoint(clientX, clientY);\n      const building = el && el.closest('[data-world-building]');\n      return building ? building.dataset.worldBuilding : null;\n    }\n\n    function getTreeAtPoint(clientX, clientY) {
+    function getBuildingAtPoint(clientX, clientY) {
+      const el = document.elementFromPoint(clientX, clientY);
+      const building = el && el.closest('[data-world-building]');
+      return building ? building.dataset.worldBuilding : null;
+    }\n\n    function getTreeAtPoint(clientX, clientY) {
       const el = document.elementFromPoint(clientX, clientY);
       const tree = el && el.closest('[data-tree-uid]');
       return tree ? tree.dataset.treeUid : null;
@@ -161,29 +165,25 @@
       const state = getState();
       const point = worldPointAt(clientX, clientY);
       if (!point) return;
-      let x = point.x, y = point.y;
-      // Gentle magnet: snap only when the candidate is already close to a neighbouring tile.
-      const offsets = [[56,0],[-56,0],[0,32],[0,-32],[28,16],[-28,16],[28,-16],[-28,-16]];
-      let nearest = null, nearestDistance = 10;
-      state.plots.forEach(plot => offsets.forEach(([dx,dy]) => {
-        const d = Math.hypot(x - (plot.x + dx), y - (plot.y + dy));
-        if (d < nearestDistance) { nearestDistance = d; nearest = { x: plot.x + dx, y: plot.y + dy }; }
-      }));
-      if (nearest) { x = nearest.x; y = nearest.y; }
-      const validLand = HF.Actions.isPointOnLand(state,
-        ((x - HF.Data.GAME_CONFIG.ORIGIN_X) / (HF.Data.GAME_CONFIG.TILE_W / 2) +
-         (y - HF.Data.GAME_CONFIG.ORIGIN_Y) / (HF.Data.GAME_CONFIG.TILE_H / 2)) / 2,
-        ((y - HF.Data.GAME_CONFIG.ORIGIN_Y) / (HF.Data.GAME_CONFIG.TILE_H / 2) -
-         (x - HF.Data.GAME_CONFIG.ORIGIN_X) / (HF.Data.GAME_CONFIG.TILE_W / 2)) / 2);
+      const c = HF.Data.GAME_CONFIG;
+      const dx = (point.x - c.ORIGIN_X) / (c.TILE_W / 2);
+      const dy = (point.y - c.ORIGIN_Y) / (c.TILE_H / 2);
+      // Snap to the nearest isometric cell centre, but only by a small amount.
+      const gx = Math.round((dx + dy) / 2);
+      const gy = Math.round((dy - dx) / 2);
+      const x = c.ORIGIN_X + (gx - gy) * c.TILE_W / 2;
+      const y = c.ORIGIN_Y + (gx + gy) * c.TILE_H / 2;
+      const corners = [[-.46,-.46],[-.46,.46],[.46,-.46],[.46,.46]];
+      const insideLand = corners.every(([ox,oy]) => HF.Actions.isPointOnLand(state,gx+ox,gy+oy));
       const overlapsPlot = state.plots.some(plot =>
-        Math.abs(x - plot.x) / 26.5 + Math.abs(y - plot.y) / 14.5 < 2.12
+        Math.abs(x - plot.x) / 28 + Math.abs(y - plot.y) / 16 < 1.88
       );
       const overlapsTree = (state.trees || []).some(tree =>
-        Math.hypot((x - tree.x) / 56, (y - tree.y) / 32) < 1.15
+        Math.hypot((x - tree.x) / 42, (y - tree.y) / 27) < 1
       );
-      const buildingSpots = [{x:1680,y:700},{x:1810,y:700},{x:1940,y:700}];
-      const overlapsBuilding = buildingSpots.some(b => Math.abs(x-b.x) < 72 && Math.abs(y-b.y) < 62);
-      const valid = Boolean(point.inside && validLand && !overlapsPlot && !overlapsTree && !overlapsBuilding);
+      const buildings = [{x:1490,y:950},{x:1662,y:950},{x:1834,y:950}];
+      const overlapsBuilding = buildings.some(b => Math.abs(x-b.x) < 66 && Math.abs(y-b.y) < 58);
+      const valid = Boolean(insideLand && !overlapsPlot && !overlapsTree && !overlapsBuilding);
       let ghost = farmGrid.querySelector('.placement-ghost');
       if (ghost) ghost.remove();
       ghost = document.createElement('div');
@@ -216,11 +216,21 @@
 
     farmGrid.addEventListener('pointerdown', (e) => {
       if (HF.Camera && HF.Camera.isEnabled()) {
-        cameraTap = {
-          pointerId: e.pointerId,
-          plotIndex: getPlotIndexAtPoint(e.clientX, e.clientY),
-          treeUid: getTreeAtPoint(e.clientX, e.clientY)
-        };
+        if (e.target.closest && e.target.closest('[data-confirm-plow]')) return;
+        const state = getState();
+        const tool = state.ui.activeTool || 'smart';
+        const plotIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
+        const treeUid = getTreeAtPoint(e.clientX, e.clientY);
+        const buildingId = getBuildingAtPoint(e.clientX, e.clientY);
+        if (tool === 'plow' && plotIndex === null && !treeUid && !buildingId) {
+          pendingPlowMovePointerId = e.pointerId;
+          const viewport = document.getElementById('farm-viewport');
+          if (viewport) viewport.dataset.movingSoilGhost = '1';
+          showPlowPreview(e.clientX, e.clientY);
+          cameraTap = null;
+          return;
+        }
+        cameraTap = { pointerId:e.pointerId, plotIndex, treeUid, buildingId };
         return;
       }
       if (e.pointerType === 'mouse' && e.button !== 0) return;
