@@ -128,6 +128,7 @@
       farmSize,
       boardSize,
       land: createStartLand(),
+      origin: { x: HF.Data.GAME_CONFIG.ORIGIN_X, y: HF.Data.GAME_CONFIG.ORIGIN_Y },
       trees: [],
       treeInventory: {},
       animals: [],
@@ -217,12 +218,20 @@
     const loadedBlocks = loaded.land && Array.isArray(loaded.land.blocks) ? loaded.land.blocks : null;
     merged.land = { blocks: (loadedBlocks || createStartLand().blocks).filter((b) => /^\d+,\d+$/.test(b)) };
     if (!merged.land.blocks.length) merged.land = createStartLand();
-    if ((Number(loaded.version) || 0) < 5) {
+    // Items are stored in world pixels. If the world origin changed (or the save is old),
+    // shift everything by the difference so items keep their place relative to the land.
+    {
       const { ORIGIN_X, ORIGIN_Y, TILE_W } = HF.Data.GAME_CONFIG;
-      const dx = ORIGIN_X - boardSize * (TILE_W / 2);
-      const dy = ORIGIN_Y;
-      merged.plots.forEach((p) => { if (Number.isFinite(p.x)) { p.x += dx; p.y += dy; } });
-      (Array.isArray(loaded.trees) ? loaded.trees : []).forEach((t) => { if (Number.isFinite(t.x)) { t.x += dx; t.y += dy; } });
+      const v = Number(loaded.version) || 0;
+      const saved = loaded.origin && Number.isFinite(loaded.origin.x)
+        ? loaded.origin
+        : (v < 5 ? { x: boardSize * (TILE_W / 2), y: 0 } : { x: 1200, y: 760 });
+      const dx = ORIGIN_X - saved.x, dy = ORIGIN_Y - saved.y;
+      if (dx || dy) {
+        merged.plots.forEach((p) => { if (Number.isFinite(p.x)) { p.x += dx; p.y += dy; } });
+        (Array.isArray(loaded.trees) ? loaded.trees : []).forEach((t) => { if (Number.isFinite(t.x)) { t.x += dx; t.y += dy; } });
+      }
+      merged.origin = { x: ORIGIN_X, y: ORIGIN_Y };
     }
 
     if (!Array.isArray(merged.trees)) merged.trees = [];

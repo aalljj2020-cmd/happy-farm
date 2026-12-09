@@ -1511,7 +1511,7 @@ body {
 .world-bg, .land-layer { position:absolute; inset:0; pointer-events:none; background-size:cover; background-position:center; }
 .world-bg { z-index:0; }
 .world-bg.has-image svg { opacity:0; }
-.land-layer { z-index:1; filter:drop-shadow(0 6px 5px rgba(20,60,20,.3)); }
+.land-layer { z-index:1; }
 .farm-grid { z-index:2; }
 .expand-layer { position:absolute; inset:0; z-index:6; pointer-events:none; }
 .expand-btn {
@@ -1525,8 +1525,4 @@ body {
 .expand-btn:active { filter:brightness(1.2); }
 
 /* Painted world background (assets/world/background.webp) */
-.world-bg.has-image { background-size:cover; background-position:center top; background-color:#6fb83f; }
-.world-bg.has-image::after {
-  content:""; position:absolute; inset:0;
-  background:linear-gradient(180deg,transparent 0,transparent 33%,rgba(18,86,30,.30) 40%,rgba(18,86,30,.30) 100%);
-}
+.world-bg.has-image { background-size:100% 100%; background-position:center top; background-color:#89c846; }

@@ -214,13 +214,11 @@
     const key = blocks.join('|');
     if (els.landLayer.dataset.key === key) return;
     els.landLayer.dataset.key = key;
-    const polys = blocks.map((b) => { const [bx, by] = b.split(',').map(Number); return blockPolygon(bx, by); });
-    const fill = polys.map((pts) => '<polygon points="' + pts + '" fill="url(#landG)" stroke="#8fd55f" stroke-width="1.5" stroke-linejoin="round"/>').join('');
-    const edge = polys.map((pts) => '<polygon points="' + pts + '" fill="#2f6b2a" transform="translate(0,7)"/>').join('');
+    // One single path (no seams between blocks). Semi-transparent so the painted
+    // grass texture shows through: the land looks like a mown patch of the same meadow.
+    const d = blocks.map((b) => { const [bx, by] = b.split(',').map(Number); return 'M' + blockPolygon(bx, by).replace(/ /g, 'L') + 'Z'; }).join('');
     els.landLayer.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
-      '<defs><pattern id="mow" width="56" height="32" patternUnits="userSpaceOnUse"><rect width="56" height="32" fill="#8fd35a"/><path d="M0 16 L28 0 L56 16 L28 32Z" fill="rgba(255,255,255,.07)"/></pattern>' +
-      '<linearGradient id="landG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9bdc63"/><stop offset="1" stop-color="#82c84e"/></linearGradient></defs>' +
-      edge + fill + '</svg>';
+      '<path d="' + d + '" fill="#c4ee6a" fill-opacity=".5"/></svg>';
   }
 
   function renderExpandButtons(state) {

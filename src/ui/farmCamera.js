@@ -23,11 +23,22 @@
     let pointers = new Map(), gesture = null, pinchStart = null;
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
+    // The painted world has real edges: never let the view go past them.
+    function limits() {
+      const c = HF.Data.GAME_CONFIG;
+      const min = Math.max(.3, viewport.clientWidth / c.WORLD_W, viewport.clientHeight / c.WORLD_H);
+      return { min, maxX: Math.max(0, (c.WORLD_W * scale - viewport.clientWidth) / 2), maxY: Math.max(0, (c.WORLD_H * scale - viewport.clientHeight) / 2) };
+    }
     function paint() {
+      const l = limits();
+      scale = Math.max(scale, l.min);
+      const l2 = limits();
+      x = clamp(x, -l2.maxX, l2.maxX);
+      y = clamp(y, -l2.maxY, l2.maxY);
       camera.style.transform = 'translate(calc(-50% + ' + x + 'px), calc(-50% + ' + y + 'px)) scale(' + scale + ')';
       if (label) label.textContent = Math.round(scale * 100) + '%';
     }
-    function zoom(next) { scale = clamp(next, .3, 2); paint(); }
+    function zoom(next) { scale = clamp(next, limits().min, 2); paint(); }
     function setMode(next) {
       enabled = Boolean(next);
       viewport.classList.toggle('camera-enabled', enabled);
