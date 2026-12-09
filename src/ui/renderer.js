@@ -275,7 +275,16 @@
     els.farmGrid.style.setProperty('--plot-gap', gap + 'px');
     els.farmGrid.style.width = GC().WORLD_W + 'px';
     els.farmGrid.style.height = GC().WORLD_H + 'px';
-    els.farmGrid.innerHTML = plotsHtml + treesHtml;
+    const buildingsHtml = [
+      { id: 'barn', label: 'الحظيرة', icon: '🏚️', x: 2440, y: 940 },
+      { id: 'kitchen', label: 'المصانع', icon: '🏭', x: 2630, y: 1040 },
+      { id: 'orders', label: 'شاحنة الطلبات', icon: '🚚', x: 2810, y: 1150 }
+    ].map(b => '<button type="button" class="world-building" data-world-building="' + b.id +
+      '" data-open-modal="' + b.id + '" style="left:' + (b.x - 52) + 'px;top:' + (b.y - 76) +
+      'px" aria-label="' + b.label + '"><span class="building-art">' + b.icon +
+      '</span><span class="building-label">' + b.label + '</span></button>').join('');
+
+    els.farmGrid.innerHTML = plotsHtml + treesHtml + buildingsHtml;
 
     if (els.contextActions) {
       const target = state.ui.contextTarget;
@@ -553,6 +562,10 @@
     if (!activeModal) return;
 
     switch (activeModal) {
+      case 'seedPicker':
+        els.modalTitle.textContent = 'اختر البذور';
+        els.modalBody.innerHTML = buildSeedPickerHtml(state);
+        break;
       case 'shop':
         els.modalTitle.textContent = 'متجر المزرعة الشامل';
         els.modalBody.innerHTML = buildShopHtml(state);
@@ -588,6 +601,18 @@
       default:
         break;
     }
+  }
+
+  function buildSeedPickerHtml(state) {
+    return '<div class="card-stack seed-picker-grid">' + Object.values(HF.Data.CROPS).map(crop => {
+      const locked = state.level < crop.unlockLevel;
+      return '<button type="button" class="list-card seed-picker-card" data-pick-seed-close="' + crop.id + '" ' +
+        (locked ? 'disabled' : '') + '><span class="list-card-art">' + HF.Art.getItemSvg(crop.id) +
+        '</span><span class="list-card-main"><strong class="list-card-title">' + crop.name +
+        '</strong><span class="list-card-sub">' + (locked ? 'يفتح في المستوى ' + crop.unlockLevel :
+        crop.seedCost + ' 🪙 · نمو ' + formatDuration(crop.growSeconds)) +
+        '</span></span><span class="seed-picker-arrow">' + (locked ? '🔒' : 'اختيار') + '</span></button>';
+    }).join('') + '</div>';
   }
 
   function buildShopHtml(state) {
