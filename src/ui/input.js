@@ -146,7 +146,9 @@
       const el = document.elementFromPoint(clientX, clientY);
       const building = el && el.closest('[data-world-building]');
       return building ? building.dataset.worldBuilding : null;
-    }\n\n    function getTreeAtPoint(clientX, clientY) {
+    }
+
+    function getTreeAtPoint(clientX, clientY) {
       const el = document.elementFromPoint(clientX, clientY);
       const tree = el && el.closest('[data-tree-uid]');
       return tree ? tree.dataset.treeUid : null;
