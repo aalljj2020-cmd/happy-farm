@@ -1687,3 +1687,41 @@ body { position:fixed; inset:0; }
   .mobile-tool-stack button { width:36px; min-width:36px; height:36px; }
   .mobile-hud .hud-player { min-width:70px; }
 }
+
+
+/* Real grass rim: larger green diamond with a smaller soil diamond inset */
+.plot-tile {
+  clip-path:none!important;
+  overflow:visible!important;
+  background:transparent!important;
+  filter:none!important;
+  isolation:isolate;
+}
+.plot-tile::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:
+    radial-gradient(ellipse at 14% 48%,#b4e47a 0 1.7px,transparent 2.2px),
+    radial-gradient(ellipse at 85% 50%,#a5dc69 0 1.8px,transparent 2.3px),
+    radial-gradient(ellipse at 50% 7%,#9bd65e 0 1.6px,transparent 2.2px),
+    radial-gradient(ellipse at 50% 93%,#8acb55 0 1.6px,transparent 2.2px),
+    linear-gradient(145deg,#8fce5e,#5ca642);
+}
+.plot-tile::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(145deg,#9c6b3b,#704322);
+}
+.plot-tile.plowed::after {
+  background:repeating-linear-gradient(145deg,#8a5a32 0 5px,#704322 5px 8px);
+}
+.plot-tile.growing::after,.plot-tile.ready::after {
+  background:linear-gradient(145deg,#9a6a3b,#704321);
+}
+.plot-tile > * { position:relative; z-index:2; }
