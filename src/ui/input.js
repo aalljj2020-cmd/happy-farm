@@ -170,11 +170,17 @@
       const c = HF.Data.GAME_CONFIG;
       const dx = (point.x - c.ORIGIN_X) / (c.TILE_W / 2);
       const dy = (point.y - c.ORIGIN_Y) / (c.TILE_H / 2);
-      // Snap to the nearest isometric cell centre, but only by a small amount.
-      const gx = Math.floor((dx + dy) / 2) + 0.5;
-      const gy = Math.floor((dy - dx) / 2) + 0.5;
-      const x = c.ORIGIN_X + (gx - gy) * c.TILE_W / 2;
-      const y = c.ORIGIN_Y + (gx + gy) * c.TILE_H / 2;
+      const rawGx = (dx + dy) / 2, rawGy = (dy - dx) / 2;
+      const cellGx = Math.floor(rawGx) + 0.5, cellGy = Math.floor(rawGy) + 0.5;
+      const snapX = c.ORIGIN_X + (cellGx - cellGy) * c.TILE_W / 2;
+      const snapY = c.ORIGIN_Y + (cellGx + cellGy) * c.TILE_H / 2;
+      // A light magnetic pull: snap only when the finger is already close to a cell centre.
+      const useSnap = Math.hypot(point.x - snapX, point.y - snapY) <= 12;
+      const x = useSnap ? snapX : point.x;
+      const y = useSnap ? snapY : point.y;
+      const placedDx = (x - c.ORIGIN_X) / (c.TILE_W / 2);
+      const placedDy = (y - c.ORIGIN_Y) / (c.TILE_H / 2);
+      const gx = (placedDx + placedDy) / 2, gy = (placedDy - placedDx) / 2;
       const corners = [[-.46,-.46],[-.46,.46],[.46,-.46],[.46,.46]];
       const insideLand = corners.every(([ox,oy]) => HF.Actions.isPointOnLand(state,gx+ox,gy+oy));
       const overlapsPlot = state.plots.some(plot =>
@@ -390,8 +396,7 @@
       if (!moved) {
         const buildingId = getBuildingAtPoint(e.clientX, e.clientY) || cameraTap.buildingId;
         if (buildingId) {
-          const modalName = buildingId === 'barn' ? 'barn' : buildingId === 'kitchen' ? 'kitchen' : 'orders';
-          HF.UI.openModal(modalName, state);
+          // The delegated data-open-modal click handler opens the building panel once.
         } else if (cameraTap.treeUid && releasedTree === cameraTap.treeUid) {
           state.ui.contextTarget = { type: 'tree', uid: cameraTap.treeUid };
           onStateChanged();
