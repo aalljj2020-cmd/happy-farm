@@ -115,6 +115,19 @@
         if (!footprintInsideLand(state, x, y, 1, 1)) {
           if (!silent) HF.UI.showToast('الحيوان يحتاج مساحة 2×2 داخل أرض المزرعة.', 'info'); return null;
         }
+        const overlapsPlot = state.plots.some(plot =>
+          Math.abs(x - plot.x) / 56 + Math.abs(y - plot.y) / 32 < 2.15
+        );
+        const overlapsAnimal = state.animals.some(animal =>
+          Math.abs(x - animal.x) / 56 + Math.abs(y - animal.y) / 32 < 2.2
+        );
+        const overlapsTree = state.trees.some(tree =>
+          Math.abs(x - tree.x) / 56 + Math.abs(y - tree.y) / 32 < 1.9
+        );
+        if (overlapsPlot || overlapsAnimal || overlapsTree) {
+          if (!silent) HF.UI.showToast('المساحة غير كافية لوضع الحيوان هنا.', 'info');
+          return null;
+        }
         const result = HF.Actions.placeAnimal(state, animalTypeId, x, y);
         if (result.ok) { state.ui.contextTarget=null; onStateChanged(result); return 'animal'; }
         if (!silent && result.message) HF.UI.showToast(result.message,'error');
@@ -354,9 +367,10 @@
         return;
       }
 
-      if (tool === 'move' && (idx !== null || treeUid)) {
-        movingEntity = treeUid
-          ? { type: 'tree', uid: treeUid }
+      if (tool === 'move' && (idx !== null || treeUid || animalUid)) {
+        movingEntity = animalUid
+          ? { type: 'animal', uid: animalUid }
+          : treeUid ? { type: 'tree', uid: treeUid }
           : { type: 'plot', index: idx };
         pendingPlacement = { pointerId: e.pointerId, moving: true };
         renderPlacementGhost(e.clientX, e.clientY);
@@ -476,12 +490,20 @@
                 Math.abs(point.x - p.x) / 26.5 + Math.abs(point.y - p.y) / 14.5 < 2.12);
               if (plot && !blocked) { plot.x = point.x; plot.y = point.y; }
               else if (plot) HF.UI.showToast('المكان قريب من قطعة حرث أخرى.', 'info');
-            } else {
+            } else if (movingEntity.type === 'tree') {
               const tree = state.trees.find(t => t.uid === movingEntity.uid);
               const blocked = state.trees.some(t => t.uid !== movingEntity.uid &&
                 Math.hypot((point.x - t.x) / 56, (point.y - t.y) / 32) < 3);
-              if (tree && !blocked) { tree.x = point.x; tree.y = point.y; }
-              else if (tree) HF.UI.showToast('اترك ثلاث بلوكات على الأقل بين كل شجرتين.', 'info');
+              const inside = footprintInsideLand(state, point.x, point.y, .5, .5);
+              if (tree && !blocked && inside) { tree.x = point.x; tree.y = point.y; }
+              else if (tree) HF.UI.showToast(!inside ? 'يجب إبقاء الشجرة كاملة داخل أرض المزرعة.' : 'اترك ثلاث بلوكات على الأقل بين كل شجرتين.', 'info');
+            } else {
+              const animal = state.animals.find(a => a.uid === movingEntity.uid);
+              const inside = footprintInsideLand(state, point.x, point.y, 1, 1);
+              const blocked = state.animals.some(a => a.uid !== movingEntity.uid &&
+                Math.abs(point.x-a.x)/56 + Math.abs(point.y-a.y)/32 < 2.2);
+              if (animal && inside && !blocked) { animal.x = point.x; animal.y = point.y; }
+              else if (animal) HF.UI.showToast(!inside ? 'يجب إبقاء الحيوان كاملاً داخل أرض المزرعة.' : 'المساحة متداخلة مع حيوان آخر.', 'info');
             }
             state.ui.contextTarget = null;
             onStateChanged({ ok: true, message: 'تم نقل العنصر.' });
