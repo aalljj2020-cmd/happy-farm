@@ -15,6 +15,7 @@
     let isDraggingPlots = false;
     const visitedDuringDrag = new Set();
     let cameraTap = null;
+    let activePaintPointer = null;
 
     function applyPlotAction(plotIndex, isDragStep) {
       const state = getState();
@@ -75,7 +76,7 @@
       const tool = state.ui.activeTool || 'smart';
       const point = worldPointAt(clientX, clientY);
       let ghost = farmGrid.querySelector('.placement-ghost');
-      if (!point || !point.inside || !['plow','smart','tree','animal','move','seed','water','fertilizer'].includes(tool)) {
+      if (!point || !point.inside || !['plow','smart','tree','animal','move','seed','water','fertilizer','harvest'].includes(tool)) {
         if (ghost) ghost.remove();
         return;
       }
@@ -90,7 +91,8 @@
         : tool === 'animal' ? HF.Art.getItemSvg(state.ui.selectedAnimalId || 'chicken')
         : tool === 'seed' ? HF.Art.getItemSvg(state.ui.selectedSeedId || 'wheat')
         : tool === 'water' ? '🪣'
-        : tool === 'fertilizer' ? '🛍️' : '🪓';
+        : tool === 'fertilizer' ? '🛍️'
+        : tool === 'harvest' ? '🧺' : '🪓';
       ghost.innerHTML = icon;
       ghost.className = 'placement-ghost ' + tool;
       ghost.style.left = (point.x - 28) + 'px';
@@ -186,6 +188,12 @@
       const el = document.elementFromPoint(clientX, clientY);
       const tree = el && el.closest('[data-tree-uid]');
       return tree ? tree.dataset.treeUid : null;
+    }
+
+    function getAnimalAtPoint(clientX, clientY) {
+      const el = document.elementFromPoint(clientX, clientY);
+      const animal = el && el.closest('[data-animal-uid]');
+      return animal ? animal.dataset.animalUid : null;
     }
 
     function stateForGhostTool() { return getState().ui.activeTool || 'smart'; }
@@ -318,9 +326,18 @@
       const tool = state.ui.activeTool || 'smart';
       const idx = getPlotIndexAtPoint(e.clientX, e.clientY);
       const treeUid = getTreeAtPoint(e.clientX, e.clientY);
+      const animalUid = getAnimalAtPoint(e.clientX, e.clientY);
 
-      if (tool === 'sell' && (idx !== null || treeUid)) {
-        if (treeUid) {
+      if (tool === 'sell' && (idx !== null || treeUid || animalUid)) {
+        if (animalUid) {
+          const animal = state.animals.find(a => a.uid === animalUid);
+          if (animal) {
+            const def = HF.Data.ANIMALS[animal.typeId];
+            state.coins += Math.floor((def ? def.cost : 0) * .5);
+            state.animals = state.animals.filter(a => a.uid !== animalUid);
+            onStateChanged({ ok: true, message: 'تم بيع الحيوان واسترداد نصف قيمته.' });
+          }
+        } else if (treeUid) {
           const tree = state.trees.find(t => t.uid === treeUid);
           if (tree) {
             const def = HF.Data.TREES[tree.typeId];
@@ -354,6 +371,13 @@
 
       if (idx !== null) {
         const plot = state.plots.find(p => p.index === idx);
+        if (plot && (tool === 'seed' || tool === 'harvest' || (tool === 'smart' && plot.status === 'ready'))) {
+          activePaintPointer = e.pointerId;
+          visitedDuringDrag.clear();
+          visitedDuringDrag.add(idx);
+          applyPlotAction(idx, false);
+          return;
+        }
         if (plot && (tool === 'smart') && (plot.status === 'growing' || plot.status === 'ready')) {
           showPlotContext(idx);
         } else {
@@ -375,6 +399,22 @@
       }
       const tool = getState().ui.activeTool || 'smart';
       const overFarm = e.target && (e.target === farmGrid || farmGrid.contains(e.target));
+      if (activePaintPointer === e.pointerId) {
+        const paintIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
+        if (paintIndex !== null && !visitedDuringDrag.has(paintIndex)) {
+          visitedDuringDrag.add(paintIndex);
+          const paintState = getState();
+          const paintPlot = paintState.plots.find(p => p.index === paintIndex);
+          const paintTool = paintToolFor(paintPlot, paintState);
+          if (paintTool) {
+            const previousTool = paintState.ui.activeTool;
+            paintState.ui.activeTool = paintTool;
+            applyPlotAction(paintIndex, true);
+            paintState.ui.activeTool = previousTool;
+          }
+        }
+        return;
+      }
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
         renderPlacementGhost(e.clientX, e.clientY);
       } else if (overFarm && ['plow','smart','tree','animal','seed','water','fertilizer'].includes(tool)) {
@@ -487,7 +527,16 @@
       if (viewport) delete viewport.dataset.cameraMoved;
     });
 
-    function endDrag() {
+    function paintToolFor(plot, state) {
+      if (!plot) return null;
+      if (state.ui.activeTool === 'seed' && plot.status === 'plowed') return 'seed';
+      if (state.ui.activeTool === 'harvest' && plot.status === 'ready') return 'harvest';
+      if (state.ui.activeTool === 'smart' && plot.status === 'ready') return 'harvest';
+      return null;
+    }
+
+    function endDrag(e) {
+      if (!e || activePaintPointer === e.pointerId) activePaintPointer = null;
       isDraggingPlots = false;
       visitedDuringDrag.clear();
     }
