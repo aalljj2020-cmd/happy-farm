@@ -60,7 +60,7 @@
       const tool = state.ui.activeTool || 'smart';
       const point = worldPointAt(clientX, clientY);
       let ghost = farmGrid.querySelector('.placement-ghost');
-      if (!point || !point.inside || !['plow','smart','tree','move','seed','water','fertilizer'].includes(tool)) {
+      if (!point || !point.inside || !['plow','smart','tree','animal','move','seed','water','fertilizer'].includes(tool)) {
         if (ghost) ghost.remove();
         return;
       }
@@ -72,6 +72,7 @@
       let icon = tool === 'tree'
         ? HF.Art.getItemSvg(state.ui.selectedTreeId || 'apple_tree')
         : tool === 'move' ? '✋'
+        : tool === 'animal' ? HF.Art.getItemSvg(state.ui.selectedAnimalId || 'chicken')
         : tool === 'seed' ? HF.Art.getItemSvg(state.ui.selectedSeedId || 'wheat')
         : tool === 'water' ? '🪣'
         : tool === 'fertilizer' ? '🛍️' : '🪓';
@@ -88,6 +89,24 @@
       const point = worldPointAt(clientX, clientY);
       if (!point || !point.inside) return null;
       const x = point.x, y = point.y;
+
+      if (tool === 'animal') {
+        const animalTypeId = state.ui.selectedAnimalId;
+        const def = HF.Data.ANIMALS[animalTypeId];
+        const count = (state.animalInventory && state.animalInventory[animalTypeId]) || 0;
+        if (!def || count <= 0) { if (!silent) HF.UI.showToast('اشترِ الحيوان من المتجر أولاً.', 'info'); return null; }
+        const c = HF.Data.GAME_CONFIG;
+        const dx = (x-c.ORIGIN_X)/(c.TILE_W/2), dy=(y-c.ORIGIN_Y)/(c.TILE_H/2);
+        const gx=(dx+dy)/2, gy=(dy-dx)/2;
+        const corners=[[-.95,-.95],[-.95,.95],[.95,-.95],[.95,.95]];
+        if (!corners.every(([ox,oy])=>HF.Actions.isPointOnLand(state,gx+ox,gy+oy))) {
+          if (!silent) HF.UI.showToast('الحيوان يحتاج مساحة 2×2 داخل أرض المزرعة.', 'info'); return null;
+        }
+        const result = HF.Actions.placeAnimal(state, animalTypeId, x, y);
+        if (result.ok) { state.ui.contextTarget=null; onStateChanged(result); return 'animal'; }
+        if (!silent && result.message) HF.UI.showToast(result.message,'error');
+        return null;
+      }
 
       if (tool === 'tree') {
         const treeTypeId = state.ui.selectedTreeId;
@@ -328,7 +347,7 @@
         return;
       }
 
-      if (tool === 'plow' || tool === 'smart' || tool === 'tree') {
+      if (tool === 'plow' || tool === 'smart' || tool === 'tree' || tool === 'animal') {
         pendingPlacement = { pointerId: e.pointerId, moving: false };
         renderPlacementGhost(e.clientX, e.clientY);
       }
@@ -343,7 +362,7 @@
       const overFarm = e.target && (e.target === farmGrid || farmGrid.contains(e.target));
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
         renderPlacementGhost(e.clientX, e.clientY);
-      } else if (overFarm && ['plow','smart','tree','seed','water','fertilizer'].includes(tool)) {
+      } else if (overFarm && ['plow','smart','tree','animal','seed','water','fertilizer'].includes(tool)) {
         const plotIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
         const treeUid = getTreeAtPoint(e.clientX, e.clientY);
         const state = getState();
