@@ -270,6 +270,17 @@
         '</button>';
     }).join('');
 
+    const animalsHtml = (state.animals || []).map(animal => {
+      const def = HF.Data.ANIMALS[animal.typeId];
+      if (!def || !Number.isFinite(animal.x) || !Number.isFinite(animal.y)) return '';
+      const left = animal.x - 56, top = animal.y - 50;
+      const ready = animal.status === 'ready';
+      return '<button type="button" class="farm-animal-object ' + (ready ? 'ready' : '') +
+        '" data-animal-uid="' + animal.uid + '" style="left:' + left + 'px;top:' + top +
+        'px" aria-label="' + def.name + '">' + HF.Art.getItemSvg(animal.typeId) +
+        (ready ? '<span class="tree-ready">✨</span>' : '') + '</button>';
+    }).join('');
+
     els.farmGrid.style.setProperty('--iso-half-w', halfW + 'px');
     els.farmGrid.style.setProperty('--iso-half-h', halfH + 'px');
     els.farmGrid.style.setProperty('--plot-gap', gap + 'px');
@@ -284,7 +295,7 @@
       'px" aria-label="' + b.label + '"><span class="building-art">' + b.icon +
       '</span><span class="building-label">' + b.label + '</span></button>').join('');
 
-    els.farmGrid.innerHTML = plotsHtml + treesHtml + buildingsHtml;
+    els.farmGrid.innerHTML = plotsHtml + treesHtml + animalsHtml + buildingsHtml;
 
     if (els.contextActions) {
       const target = state.ui.contextTarget;
