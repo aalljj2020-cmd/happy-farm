@@ -587,8 +587,16 @@
           : { type: 'plot', index: idx };
         holdToMove = { pointerId: e.pointerId, entity, startX: e.clientX, startY: e.clientY, activated: false };
         const holdRef = holdToMove;
+        const holdTarget = e.target.closest && e.target.closest('[data-plot-index],[data-tree-uid],[data-animal-uid]');
+        if (holdTarget) {
+          const ring = document.createElement('span');
+          ring.className = 'hold-move-ring';
+          holdTarget.appendChild(ring);
+          holdRef.ring = ring;
+        }
         holdTimer = setTimeout(() => {
           if (holdToMove !== holdRef) return;
+          if (holdRef.ring && holdRef.ring.parentNode) holdRef.ring.parentNode.removeChild(holdRef.ring);
           holdRef.activated = true;
           movingEntity = entity;
           renderPlacementGhost(holdRef.startX, holdRef.startY);
