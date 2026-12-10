@@ -77,15 +77,17 @@
     function clampWorldPointToLand(state, x, y, halfTiles) {
       const p = worldGridPoint(x, y);
       const n = HF.Data.GAME_CONFIG.BLOCK_TILES;
-      let best = null;
-      (state.land.blocks || []).forEach(key => {
-        const [bx, by] = key.split(',').map(Number);
-        const gx = Math.max(bx*n + halfTiles, Math.min((bx+1)*n - halfTiles, p.gx));
-        const gy = Math.max(by*n + halfTiles, Math.min((by+1)*n - halfTiles, p.gy));
-        const distance = Math.hypot(gx-p.gx, gy-p.gy);
-        if (!best || distance < best.distance) best = { gx, gy, distance };
-      });
-      if (!best) return { x, y };
+      const blocks = (state.land.blocks || []).map(key => key.split(',').map(Number));
+      if (!blocks.length) return { x, y };
+      const minBx = Math.min(...blocks.map(b => b[0]));
+      const maxBx = Math.max(...blocks.map(b => b[0]));
+      const minBy = Math.min(...blocks.map(b => b[1]));
+      const maxBy = Math.max(...blocks.map(b => b[1]));
+      // Expansion adds adjacent blocks, so clamp to the complete connected land
+      // rectangle instead of snapping to an individual 4x4 sub-block.
+      const gx = Math.max(minBx*n + halfTiles, Math.min((maxBx+1)*n - halfTiles, p.gx));
+      const gy = Math.max(minBy*n + halfTiles, Math.min((maxBy+1)*n - halfTiles, p.gy));
+      const best = { gx, gy };
       const c = HF.Data.GAME_CONFIG;
       return {
         x: c.ORIGIN_X + (best.gx-best.gy) * c.TILE_W / 2,
