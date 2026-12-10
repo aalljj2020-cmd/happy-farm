@@ -389,8 +389,6 @@
       const clamped = clampWorldPointToLand(state, point.x, point.y, .46);
       point = Object.assign({}, point, clamped, { inside: true });
       const c = HF.Data.GAME_CONFIG;
-      const dx = (point.x - c.ORIGIN_X) / (c.TILE_W / 2);
-      const dy = (point.y - c.ORIGIN_Y) / (c.TILE_H / 2);
       // Free placement: do not magnetically snap the soil tile to a hidden grid.
       const x = point.x;
       const y = point.y;
