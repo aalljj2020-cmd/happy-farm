@@ -400,16 +400,28 @@
     }
     if (state.coins < def.cost) return fail(`تحتاج ${def.cost} عملة لشراء ${def.name}.`, state);
 
+    const inventoryCount = Object.values(state.animalInventory || {}).reduce((sum, n) => sum + n, 0);
+    if (state.animals.length + inventoryCount >= HF.Data.GAME_CONFIG.MAX_ANIMALS) return fail('وصلت للحد الأقصى للحيوانات.', state);
     state.coins -= def.cost;
-    state.animals.push({
-      uid: 'ani_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-      typeId: animalTypeId,
-      status: 'hungry',
-      progressSec: 0,
-    });
+    state.animalInventory = state.animalInventory || {};
+    state.animalInventory[animalTypeId] = (state.animalInventory[animalTypeId] || 0) + 1;
+    state.ui.selectedAnimalId = animalTypeId;
+    state.ui.activeTool = 'animal';
     state.stats.animalsBoughtCount += 1;
     HF.Audio.play('animal', state.settings);
-    return { ok: true, message: `تم شراء ${def.name} وإضافتها للمرعى!` };
+    return { ok: true, message: 'تم شراء ' + def.name + '. اسحبها وضعها داخل أرض المزرعة.' };
+  }
+
+  function placeAnimal(state, animalTypeId, x, y) {
+    const def = HF.Data.ANIMALS[animalTypeId];
+    const count = (state.animalInventory && state.animalInventory[animalTypeId]) || 0;
+    if (!def || count <= 0) return fail('لا يوجد هذا الحيوان في المخزون.', state);
+    if (state.animals.length >= HF.Data.GAME_CONFIG.MAX_ANIMALS) return fail('وصلت للحد الأقصى للحيوانات.', state);
+    state.animalInventory[animalTypeId] = count - 1;
+    state.animals.push({ uid: 'ani_' + Date.now() + '_' + Math.floor(Math.random() * 10000), typeId: animalTypeId, x, y, status: 'hungry', progressSec: 0 });
+    state.ui.contextTarget = null;
+    HF.Audio.play('animal', state.settings);
+    return { ok: true, message: 'تم وضع الحيوان داخل المزرعة.' };
   }
 
   function feedAnimal(state, animalUid) {
@@ -656,6 +668,7 @@
     harvestTree,
     buyDecoration,
     buyAnimal,
+    placeAnimal,
     feedAnimal,
     collectAnimal,
     startCraft,
