@@ -288,10 +288,24 @@
       }
 
       if (tool !== 'smart' && tool !== 'plow') return null;
+      if (!footprintInsideLand(state, x, y, .46, .46)) {
+        if (!silent) HF.UI.showToast('يجب أن تبقى قطعة الحرث كاملة داخل أرض المزرعة.', 'info');
+        return null;
+      }
       const tooClose = state.plots.some(plot =>
         Number.isFinite(plot.x) && Number.isFinite(plot.y) &&
         Math.abs(x - plot.x) / 28 + Math.abs(y - plot.y) / 16 < 1.88
       );
+      const overlapsTree = state.trees.some(tree =>
+        Math.abs(x-tree.x)/56 + Math.abs(y-tree.y)/32 < 1
+      );
+      const overlapsAnimal = state.animals.some(animal =>
+        Math.abs(x-animal.x)/56 + Math.abs(y-animal.y)/32 < 1.5
+      );
+      if (overlapsTree || overlapsAnimal) {
+        if (!silent) HF.UI.showToast('لا يمكن وضع التربة فوق شجرة أو حيوان.', 'info');
+        return null;
+      }
       if (tooClose) {
         if (!silent) HF.UI.showToast('اترك مسافة بسيطة بين قطع الحرث.', 'info');
         return null;
@@ -382,11 +396,14 @@
         Math.abs(x - plot.x) / 28 + Math.abs(y - plot.y) / 16 < 1.88
       );
       const overlapsTree = (state.trees || []).some(tree =>
-        Math.hypot((x - tree.x) / 42, (y - tree.y) / 27) < 1
+        Math.abs(x-tree.x)/56 + Math.abs(y-tree.y)/32 < 1
       );
-      const buildings = [{x:1450,y:620},{x:1662,y:620},{x:1874,y:620}];
+      const overlapsAnimal = (state.animals || []).some(animal =>
+        Math.abs(x-animal.x)/56 + Math.abs(y-animal.y)/32 < 1.5
+      );
+      const buildings = [{x:1390,y:535},{x:1662,y:535},{x:1934,y:535}];
       const overlapsBuilding = buildings.some(b => Math.abs(x-b.x) < 66 && Math.abs(y-b.y) < 58);
-      const valid = Boolean(insideLand && !overlapsPlot && !overlapsTree && !overlapsBuilding);
+      const valid = Boolean(insideLand && !overlapsPlot && !overlapsTree && !overlapsAnimal && !overlapsBuilding);
       let ghost = farmGrid.querySelector('.placement-ghost');
       if (ghost) ghost.remove();
       ghost = document.createElement('div');
