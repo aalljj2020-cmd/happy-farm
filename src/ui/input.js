@@ -130,6 +130,10 @@
           if (!silent) HF.UI.showToast('وصلت للحد الأقصى للأشجار.', 'error');
           return null;
         }
+        if (!footprintInsideLand(state, x, y, .5, .5)) {
+          if (!silent) HF.UI.showToast('يجب أن تكون رقعة الشجرة كاملة داخل أرض المزرعة.', 'info');
+          return null;
+        }
         const tooClose = state.trees.some(tree =>
           Math.hypot((x - tree.x) / 56, (y - tree.y) / 32) < 3
         );
