@@ -110,11 +110,7 @@
         const def = HF.Data.ANIMALS[animalTypeId];
         const count = (state.animalInventory && state.animalInventory[animalTypeId]) || 0;
         if (!def || count <= 0) { if (!silent) HF.UI.showToast('اشترِ الحيوان من المتجر أولاً.', 'info'); return null; }
-        const c = HF.Data.GAME_CONFIG;
-        const dx = (x-c.ORIGIN_X)/(c.TILE_W/2), dy=(y-c.ORIGIN_Y)/(c.TILE_H/2);
-        const gx=(dx+dy)/2, gy=(dy-dx)/2;
-        const corners=[[-.95,-.95],[-.95,.95],[.95,-.95],[.95,.95]];
-        if (!corners.every(([ox,oy])=>HF.Actions.isPointOnLand(state,gx+ox,gy+oy))) {
+        if (!footprintInsideLand(state, x, y, 1, 1)) {
           if (!silent) HF.UI.showToast('الحيوان يحتاج مساحة 2×2 داخل أرض المزرعة.', 'info'); return null;
         }
         const result = HF.Actions.placeAnimal(state, animalTypeId, x, y);
