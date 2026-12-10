@@ -156,9 +156,14 @@
     function renderPlacementGhost(clientX, clientY) {
       const state = getState();
       const tool = state.ui.activeTool || 'smart';
-      const point = worldPointAt(clientX, clientY);
+      const moving = holdToMove && holdToMove.activated ? holdToMove.entity : null;
+      let point = worldPointAt(clientX, clientY);
+      if (point && moving) {
+        const clamped = clampWorldPointToLand(state, point.x, point.y, entityFootprint(moving));
+        point = Object.assign({}, point, clamped, { inside: true });
+      }
       let ghost = farmGrid.querySelector('.placement-ghost');
-      if (!point || !point.inside || !['plow','smart','tree','animal','move','seed','water','fertilizer','harvest'].includes(tool)) {
+      if (!point || (!point.inside && !moving) || !['plow','smart','tree','animal','move','seed','water','fertilizer','harvest'].includes(tool)) {
         if (ghost) ghost.remove();
         return;
       }
@@ -167,7 +172,6 @@
         ghost.className = 'placement-ghost';
         farmGrid.appendChild(ghost);
       }
-      const moving = holdToMove && holdToMove.activated ? holdToMove.entity : null;
       let icon = moving
         ? moving.type === 'tree' ? HF.Art.getItemSvg((state.trees.find(t => t.uid === moving.uid) || {}).typeId || 'apple_tree')
           : moving.type === 'animal' ? HF.Art.getItemSvg((state.animals.find(a => a.uid === moving.uid) || {}).typeId || 'chicken')
