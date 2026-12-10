@@ -16,6 +16,9 @@
     const visitedDuringDrag = new Set();
     let cameraTap = null;
     let activePaintPointer = null;
+    let holdToMove = null;
+    let holdTimer = null;
+    let pendingMoveDrop = null;
 
     function applyPlotAction(plotIndex, isDragStep) {
       const state = getState();
@@ -69,6 +72,85 @@
       return [[-1,-1],[-1,1],[1,-1],[1,1]].every(([sx,sy]) =>
         HF.Actions.isPointOnLand(state, p.gx + sx * halfTilesX, p.gy + sy * halfTilesY)
       );
+    }
+
+    function clampWorldPointToLand(state, x, y, halfTiles) {
+      const p = worldGridPoint(x, y);
+      const n = HF.Data.GAME_CONFIG.BLOCK_TILES;
+      let best = null;
+      (state.land.blocks || []).forEach(key => {
+        const [bx, by] = key.split(',').map(Number);
+        const gx = Math.max(bx*n + halfTiles, Math.min((bx+1)*n - halfTiles, p.gx));
+        const gy = Math.max(by*n + halfTiles, Math.min((by+1)*n - halfTiles, p.gy));
+        const distance = Math.hypot(gx-p.gx, gy-p.gy);
+        if (!best || distance < best.distance) best = { gx, gy, distance };
+      });
+      if (!best) return { x, y };
+      const c = HF.Data.GAME_CONFIG;
+      return {
+        x: c.ORIGIN_X + (best.gx-best.gy) * c.TILE_W / 2,
+        y: c.ORIGIN_Y + (best.gx+best.gy) * c.TILE_H / 2
+      };
+    }
+
+    function entityFootprint(entity) {
+      return entity.type === 'animal' ? 1 : entity.type === 'tree' ? .5 : .46;
+    }
+
+    function moveCandidateIsValid(state, entity, point) {
+      if (entity.type === 'plot') {
+        const plot = state.plots.find(p => p.index === entity.index);
+        return Boolean(plot && !state.plots.some(p => p.index !== entity.index &&
+          Math.abs(point.x-p.x)/28 + Math.abs(point.y-p.y)/16 < 1.88));
+      }
+      if (entity.type === 'tree') {
+        return !state.trees.some(t => t.uid !== entity.uid &&
+          Math.hypot((point.x-t.x)/56, (point.y-t.y)/32) < 3);
+      }
+      return !state.animals.some(a => a.uid !== entity.uid &&
+        Math.abs(point.x-a.x)/56 + Math.abs(point.y-a.y)/32 < 2.2) &&
+        !state.plots.some(p => Math.abs(point.x-p.x)/56 + Math.abs(point.y-p.y)/32 < 2.15) &&
+        !state.trees.some(t => Math.abs(point.x-t.x)/56 + Math.abs(point.y-t.y)/32 < 1.9);
+    }
+
+    function showMoveDrop(point, entity) {
+      const state = getState();
+      const clamped = clampWorldPointToLand(state, point.x, point.y, entityFootprint(entity));
+      const valid = footprintInsideLand(state, clamped.x, clamped.y, entityFootprint(entity), entityFootprint(entity)) &&
+        moveCandidateIsValid(state, entity, clamped);
+      pendingMoveDrop = { point: clamped, entity, valid };
+      const old = farmGrid.querySelector('.placement-ghost');
+      if (old) old.remove();
+      const ghost = document.createElement('div');
+      ghost.className = 'placement-ghost move ' + (valid ? 'valid' : 'invalid');
+      ghost.style.left = (clamped.x - 28) + 'px';
+      ghost.style.top = (clamped.y - 16) + 'px';
+      ghost.innerHTML = '<button type="button" class="placement-confirm" data-confirm-move ' +
+        (valid ? '' : 'disabled') + ' aria-label="تأكيد النقل">✓</button>' +
+        '<button type="button" data-cancel-move aria-label="إلغاء النقل" style="position:absolute;left:50%;top:-34px;transform:translateX(20px);width:28px;height:28px;border:2px solid #fff;border-radius:50%;background:#b83b32;color:#fff;font-weight:900">×</button>';
+      farmGrid.appendChild(ghost);
+    }
+
+    function commitMoveDrop() {
+      if (!pendingMoveDrop || !pendingMoveDrop.valid) return;
+      const state = getState();
+      const { point, entity } = pendingMoveDrop;
+      if (entity.type === 'plot') {
+        const plot = state.plots.find(p => p.index === entity.index);
+        if (plot) { plot.x = point.x; plot.y = point.y; }
+      } else if (entity.type === 'tree') {
+        const tree = state.trees.find(t => t.uid === entity.uid);
+        if (tree) { tree.x = point.x; tree.y = point.y; }
+      } else {
+        const animal = state.animals.find(a => a.uid === entity.uid);
+        if (animal) { animal.x = point.x; animal.y = point.y; }
+      }
+      pendingMoveDrop = null;
+      movingEntity = null;
+      const ghost = farmGrid.querySelector('.placement-ghost');
+      if (ghost) ghost.remove();
+      state.ui.contextTarget = null;
+      onStateChanged({ ok: true, message: 'تم نقل العنصر إلى موقعه الجديد.' });
     }
 
     function renderPlacementGhost(clientX, clientY) {
@@ -367,6 +449,22 @@
         return;
       }
 
+      if (idx !== null || treeUid || animalUid) {
+        const entity = animalUid ? { type: 'animal', uid: animalUid }
+          : treeUid ? { type: 'tree', uid: treeUid }
+          : { type: 'plot', index: idx };
+        holdToMove = { pointerId: e.pointerId, entity, startX: e.clientX, startY: e.clientY, activated: false };
+        const holdRef = holdToMove;
+        holdTimer = setTimeout(() => {
+          if (holdToMove !== holdRef) return;
+          holdRef.activated = true;
+          movingEntity = entity;
+          renderPlacementGhost(holdRef.startX, holdRef.startY);
+          HF.UI.showToast('اسحب العنصر إلى المكان الجديد ثم اضغط ✓ للتأكيد.', 'info');
+        }, 2200);
+        return;
+      }
+
       if (tool === 'move' && (idx !== null || treeUid || animalUid)) {
         movingEntity = animalUid
           ? { type: 'animal', uid: animalUid }
@@ -413,6 +511,16 @@
       }
       const tool = getState().ui.activeTool || 'smart';
       const overFarm = e.target && (e.target === farmGrid || farmGrid.contains(e.target));
+      if (holdToMove && holdToMove.pointerId === e.pointerId) {
+        if (!holdToMove.activated && Math.hypot(e.clientX-holdToMove.startX, e.clientY-holdToMove.startY) > 12) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+          holdToMove = null;
+        } else if (holdToMove.activated) {
+          renderPlacementGhost(e.clientX, e.clientY);
+          return;
+        }
+      }
       if (activePaintPointer === e.pointerId) {
         const paintIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
         if (paintIndex !== null && !visitedDuringDrag.has(paintIndex)) {
@@ -459,6 +567,41 @@
         return;
       }
       const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (holdToMove && holdToMove.pointerId === e.pointerId) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        const held = holdToMove;
+        holdToMove = null;
+        if (held.activated) {
+          const point = worldPointAt(e.clientX, e.clientY);
+          if (point) showMoveDrop(point, held.entity);
+          movingEntity = null;
+          return;
+        }
+        const state = getState();
+        if (held.entity.type === 'tree') {
+          state.ui.contextTarget = { type: 'tree', uid: held.entity.uid };
+          onStateChanged();
+        } else if (held.entity.type === 'plot') {
+          const plot = state.plots.find(p => p.index === held.entity.index);
+          if (plot && plot.status === 'plowed' && state.ui.activeTool !== 'seed') {
+            state.ui.contextTarget = { type: 'plot', index: held.entity.index };
+            HF.UI.openModal('seedPicker', state);
+          } else if (plot && (plot.status === 'growing' || plot.status === 'ready')) showPlotContext(held.entity.index);
+          else applyPlotAction(held.entity.index, false);
+        }
+        return;
+      }
+      if (hit && hit.closest('[data-confirm-move]')) {
+        commitMoveDrop();
+        return;
+      }
+      if (hit && hit.closest('[data-cancel-move]')) {
+        pendingMoveDrop = null;
+        const ghost = farmGrid.querySelector('.placement-ghost');
+        if (ghost) ghost.remove();
+        return;
+      }
       if (hit && hit.closest('[data-confirm-plow]')) {
         pendingPlowMovePointerId = null;
         confirmPlowPreview();
@@ -585,6 +728,17 @@
 
     document.addEventListener('click', (e) => {
       const state = getState();
+
+      if (e.target.closest('[data-confirm-move]')) {
+        commitMoveDrop();
+        return;
+      }
+      if (e.target.closest('[data-cancel-move]')) {
+        pendingMoveDrop = null;
+        const ghost = farmGrid.querySelector('.placement-ghost');
+        if (ghost) ghost.remove();
+        return;
+      }
 
       const menuToggle = e.target.closest('#menu-toggle');
       const gameMenu = document.getElementById('game-menu');
