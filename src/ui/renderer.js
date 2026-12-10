@@ -286,10 +286,12 @@
     els.farmGrid.style.setProperty('--plot-gap', gap + 'px');
     els.farmGrid.style.width = GC().WORLD_W + 'px';
     els.farmGrid.style.height = GC().WORLD_H + 'px';
+    // Buildings belong to the yard above the agricultural patch, never on its soil.
+    // Keep them in world coordinates so camera movement cannot move them independently.
     const buildingsHtml = [
-      { id: 'barn', label: 'الحظيرة', icon: '🏚️', x: 1450, y: 620 },
-      { id: 'kitchen', label: 'المصانع', icon: '🏭', x: 1662, y: 620 },
-      { id: 'orders', label: 'شاحنة الطلبات', icon: '🚚', x: 1874, y: 620 }
+      { id: 'barn', label: 'الحظيرة', icon: '🏚️', x: 1390, y: 535 },
+      { id: 'kitchen', label: 'المصانع', icon: '🏭', x: 1662, y: 535 },
+      { id: 'orders', label: 'شاحنة الطلبات', icon: '🚚', x: 1934, y: 535 }
     ].map(b => '<button type="button" class="world-building" data-world-building="' + b.id +
       '" data-open-modal="' + b.id + '" style="left:' + (b.x - 52) + 'px;top:' + (b.y - 76) +
       'px" aria-label="' + b.label + '"><span class="building-art">' + b.icon +
