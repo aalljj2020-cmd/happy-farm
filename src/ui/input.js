@@ -205,9 +205,11 @@
         : tool === 'fertilizer' ? '🛍️'
         : tool === 'harvest' ? '🧺' : '🪓';
       ghost.innerHTML = icon;
-      ghost.className = 'placement-ghost ' + tool;
-      ghost.style.left = (point.x - 28) + 'px';
-      ghost.style.top = (point.y - (tool === 'tree' ? 45 : 16)) + 'px';
+      ghost.className = 'placement-ghost ' + (moving ? 'move ' + moving.type : tool);
+      const wide = moving ? moving.type === 'animal' : tool === 'animal';
+      const tallTree = moving ? moving.type === 'tree' : tool === 'tree';
+      ghost.style.left = (point.x - (wide ? 56 : 28)) + 'px';
+      ghost.style.top = (point.y - (tallTree ? 45 : wide ? 32 : 16)) + 'px';
       ghost.dataset.valid = '1';
     }
 
