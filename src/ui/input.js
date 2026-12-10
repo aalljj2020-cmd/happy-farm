@@ -87,12 +87,26 @@
       // rectangle instead of snapping to an individual 4x4 sub-block.
       const gx = Math.max(minBx*n + halfTiles, Math.min((maxBx+1)*n - halfTiles, p.gx));
       const gy = Math.max(minBy*n + halfTiles, Math.min((maxBy+1)*n - halfTiles, p.gy));
-      const best = { gx, gy };
+      let best = { gx, gy };
       const c = HF.Data.GAME_CONFIG;
-      return {
-        x: c.ORIGIN_X + (best.gx-best.gy) * c.TILE_W / 2,
-        y: c.ORIGIN_Y + (best.gx+best.gy) * c.TILE_H / 2
-      };
+      const toWorld = (v) => ({
+        x: c.ORIGIN_X + (v.gx-v.gy) * c.TILE_W / 2,
+        y: c.ORIGIN_Y + (v.gx+v.gy) * c.TILE_H / 2
+      });
+      const broad = toWorld(best);
+      if (!footprintInsideLand(state, broad.x, broad.y, halfTiles, halfTiles)) {
+        let nearest = null;
+        blocks.forEach(([bx,by]) => {
+          const cx = Math.max(bx*n+halfTiles, Math.min((bx+1)*n-halfTiles, p.gx));
+          const cy = Math.max(by*n+halfTiles, Math.min((by+1)*n-halfTiles, p.gy));
+          const candidate = toWorld({gx:cx,gy:cy});
+          if (!footprintInsideLand(state,candidate.x,candidate.y,halfTiles,halfTiles)) return;
+          const distance = Math.hypot(cx-p.gx,cy-p.gy);
+          if (!nearest || distance < nearest.distance) nearest = {gx:cx,gy:cy,distance};
+        });
+        if (nearest) best = nearest;
+      }
+      return toWorld(best);
     }
 
     function entityFootprint(entity) {
