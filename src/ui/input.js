@@ -491,7 +491,9 @@
         }
 
         // In camera mode, object gestures take priority over panning.
-        if (tool !== 'sell' && (plotIndex !== null || treeUid || animalUid)) {
+        if (tool !== 'sell' && (plotIndex !== null || treeUid || animalUid) &&
+            !(plotIndex !== null && (tool === 'seed' || tool === 'harvest' ||
+              (tool === 'smart' && state.plots.some(p => p.index === plotIndex && p.status === 'ready'))))) {
           const entity = animalUid ? { type: 'animal', uid: animalUid }
             : treeUid ? { type: 'tree', uid: treeUid }
             : { type: 'plot', index: plotIndex };
@@ -569,7 +571,9 @@
         return;
       }
 
-      if (idx !== null || treeUid || animalUid) {
+      if ((idx !== null || treeUid || animalUid) &&
+          !(idx !== null && (tool === 'seed' || tool === 'harvest' ||
+            (tool === 'smart' && state.plots.some(p => p.index === idx && p.status === 'ready'))))) {
         const entity = animalUid ? { type: 'animal', uid: animalUid }
           : treeUid ? { type: 'tree', uid: treeUid }
           : { type: 'plot', index: idx };
