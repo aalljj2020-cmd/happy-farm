@@ -55,6 +55,21 @@
       return { x, y, inside };
     }
 
+    function worldGridPoint(x, y) {
+      const c = HF.Data.GAME_CONFIG;
+      const dx = (x - c.ORIGIN_X) / (c.TILE_W / 2);
+      const dy = (y - c.ORIGIN_Y) / (c.TILE_H / 2);
+      return { gx: (dx + dy) / 2, gy: (dy - dx) / 2 };
+    }
+
+    // Validate the complete footprint, not only the object's centre.
+    function footprintInsideLand(state, x, y, halfTilesX, halfTilesY) {
+      const p = worldGridPoint(x, y);
+      return [[-1,-1],[-1,1],[1,-1],[1,1]].every(([sx,sy]) =>
+        HF.Actions.isPointOnLand(state, p.gx + sx * halfTilesX, p.gy + sy * halfTilesY)
+      );
+    }
+
     function renderPlacementGhost(clientX, clientY) {
       const state = getState();
       const tool = state.ui.activeTool || 'smart';
