@@ -116,12 +116,17 @@
     function moveCandidateIsValid(state, entity, point) {
       if (entity.type === 'plot') {
         const plot = state.plots.find(p => p.index === entity.index);
-        return Boolean(plot && !state.plots.some(p => p.index !== entity.index &&
-          Math.abs(point.x-p.x)/28 + Math.abs(point.y-p.y)/16 < 1.88));
+        return Boolean(plot &&
+          !state.plots.some(p => p.index !== entity.index &&
+            Math.abs(point.x-p.x)/28 + Math.abs(point.y-p.y)/16 < 1.88) &&
+          !state.trees.some(t => Math.abs(point.x-t.x)/56 + Math.abs(point.y-t.y)/32 < 1) &&
+          !state.animals.some(a => Math.abs(point.x-a.x)/56 + Math.abs(point.y-a.y)/32 < 1.5));
       }
       if (entity.type === 'tree') {
         return !state.trees.some(t => t.uid !== entity.uid &&
-          Math.hypot((point.x-t.x)/56, (point.y-t.y)/32) < 3);
+          Math.hypot((point.x-t.x)/56, (point.y-t.y)/32) < 3) &&
+          !state.plots.some(p => Math.abs(point.x-p.x)/56 + Math.abs(point.y-p.y)/32 < 1) &&
+          !state.animals.some(a => Math.abs(point.x-a.x)/56 + Math.abs(point.y-a.y)/32 < 1.5);
       }
       return !state.animals.some(a => a.uid !== entity.uid &&
         Math.abs(point.x-a.x)/56 + Math.abs(point.y-a.y)/32 < 2.2) &&
@@ -258,6 +263,16 @@
         const tooClose = state.trees.some(tree =>
           Math.hypot((x - tree.x) / 56, (y - tree.y) / 32) < 3
         );
+        const overlapsPlot = state.plots.some(plot =>
+          Math.abs(x - plot.x) / 56 + Math.abs(y - plot.y) / 32 < 1
+        );
+        const overlapsAnimal = state.animals.some(animal =>
+          Math.abs(x - animal.x) / 56 + Math.abs(y - animal.y) / 32 < 1.5
+        );
+        if (overlapsPlot || overlapsAnimal) {
+          if (!silent) HF.UI.showToast('الشجرة لا يمكن أن تتداخل مع عنصر آخر.', 'info');
+          return null;
+        }
         if (tooClose) {
           if (!silent) HF.UI.showToast('اترك ثلاث بلوكات على الأقل بين كل شجرتين.', 'info');
           return null;
