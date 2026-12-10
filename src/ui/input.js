@@ -415,6 +415,33 @@
         const animalUid = getAnimalAtPoint(e.clientX, e.clientY);
         const buildingId = getBuildingAtPoint(e.clientX, e.clientY);
 
+        if (tool === 'sell' && (plotIndex !== null || treeUid || animalUid)) {
+          if (animalUid) {
+            const animal = state.animals.find(a => a.uid === animalUid);
+            if (animal) {
+              const def = HF.Data.ANIMALS[animal.typeId];
+              state.coins += Math.floor((def ? def.cost : 0) * .5);
+              state.animals = state.animals.filter(a => a.uid !== animalUid);
+              onStateChanged({ ok: true, message: 'تم بيع الحيوان واسترداد نصف قيمته.' });
+            }
+          } else if (treeUid) {
+            const tree = state.trees.find(t => t.uid === treeUid);
+            if (tree) {
+              const def = HF.Data.TREES[tree.typeId];
+              state.coins += Math.floor((def ? def.cost : 0) * .5);
+              state.trees = state.trees.filter(t => t.uid !== treeUid);
+              onStateChanged({ ok: true, message: 'تم بيع الشجرة واسترداد نصف قيمتها.' });
+            }
+          } else {
+            state.plots = state.plots.filter(p => p.index !== plotIndex);
+            state.plots.forEach((p, i) => { p.index = i; });
+            onStateChanged({ ok: true, message: 'تم حذف قطعة الحقل.' });
+          }
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+
         // In camera mode, object gestures take priority over panning.
         if (tool !== 'sell' && (plotIndex !== null || treeUid || animalUid)) {
           const entity = animalUid ? { type: 'animal', uid: animalUid }
