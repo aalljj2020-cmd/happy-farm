@@ -132,6 +132,7 @@
       trees: [],
       treeInventory: {},
       animals: [],
+      animalInventory: {},
       kitchenQueue: [],
       barn: {
         wheat: 2,
@@ -230,6 +231,7 @@
       if (dx || dy) {
         merged.plots.forEach((p) => { if (Number.isFinite(p.x)) { p.x += dx; p.y += dy; } });
         (Array.isArray(loaded.trees) ? loaded.trees : []).forEach((t) => { if (Number.isFinite(t.x)) { t.x += dx; t.y += dy; } });
+        (Array.isArray(loaded.animals) ? loaded.animals : []).forEach((v) => { if (Number.isFinite(v.x)) { v.x += dx; v.y += dy; } });
       }
       merged.origin = { x: ORIGIN_X, y: ORIGIN_Y };
     }
@@ -237,6 +239,7 @@
     if (!Array.isArray(merged.trees)) merged.trees = [];
     merged.treeInventory = Object.assign({}, loaded.treeInventory || {});
     if (!Array.isArray(merged.animals)) merged.animals = [];
+    merged.animalInventory = Object.assign({}, loaded.animalInventory || {});
     if (!Array.isArray(merged.kitchenQueue)) merged.kitchenQueue = [];
     if (!Array.isArray(merged.orders)) merged.orders = [];
     if (typeof merged.gems !== 'number') merged.gems = base.gems;
