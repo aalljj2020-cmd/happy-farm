@@ -179,8 +179,10 @@
       const tool = state.ui.activeTool || 'smart';
       const moving = holdToMove && holdToMove.activated ? holdToMove.entity : null;
       let point = worldPointAt(clientX, clientY);
-      if (point && moving) {
-        const clamped = clampWorldPointToLand(state, point.x, point.y, entityFootprint(moving));
+      if (point && (moving || ['plow','smart','tree','animal'].includes(tool))) {
+        const half = moving ? entityFootprint(moving)
+          : tool === 'animal' ? 1 : tool === 'tree' ? .5 : .46;
+        const clamped = clampWorldPointToLand(state, point.x, point.y, half);
         point = Object.assign({}, point, clamped, { inside: true });
       }
       let ghost = farmGrid.querySelector('.placement-ghost');
@@ -216,8 +218,14 @@
     function placePlotAtPoint(clientX, clientY, silent) {
       const state = getState();
       const tool = state.ui.activeTool || 'smart';
-      const point = worldPointAt(clientX, clientY);
-      if (!point || !point.inside) return null;
+      let point = worldPointAt(clientX, clientY);
+      if (!point) return null;
+      if (['plow','smart','tree','animal'].includes(tool)) {
+        const half = tool === 'animal' ? 1 : tool === 'tree' ? .5 : .46;
+        const clamped = clampWorldPointToLand(state, point.x, point.y, half);
+        point = Object.assign({}, point, clamped, { inside: true });
+      }
+      if (!point.inside) return null;
       const x = point.x, y = point.y;
 
       if (tool === 'animal') {
@@ -376,8 +384,10 @@
 
     function showPlowPreview(clientX, clientY) {
       const state = getState();
-      const point = worldPointAt(clientX, clientY);
+      let point = worldPointAt(clientX, clientY);
       if (!point) return;
+      const clamped = clampWorldPointToLand(state, point.x, point.y, .46);
+      point = Object.assign({}, point, clamped, { inside: true });
       const c = HF.Data.GAME_CONFIG;
       const dx = (point.x - c.ORIGIN_X) / (c.TILE_W / 2);
       const dy = (point.y - c.ORIGIN_Y) / (c.TILE_H / 2);
