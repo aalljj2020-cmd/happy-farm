@@ -412,7 +412,44 @@
         const tool = state.ui.activeTool || 'smart';
         const plotIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
         const treeUid = getTreeAtPoint(e.clientX, e.clientY);
+        const animalUid = getAnimalAtPoint(e.clientX, e.clientY);
         const buildingId = getBuildingAtPoint(e.clientX, e.clientY);
+
+        // In camera mode, object gestures take priority over panning.
+        if (tool !== 'sell' && (plotIndex !== null || treeUid || animalUid)) {
+          const entity = animalUid ? { type: 'animal', uid: animalUid }
+            : treeUid ? { type: 'tree', uid: treeUid }
+            : { type: 'plot', index: plotIndex };
+          holdToMove = { pointerId: e.pointerId, entity, startX: e.clientX, startY: e.clientY, activated: false };
+          const holdRef = holdToMove;
+          holdTimer = setTimeout(() => {
+            if (holdToMove !== holdRef) return;
+            holdRef.activated = true;
+            movingEntity = entity;
+            renderPlacementGhost(holdRef.startX, holdRef.startY);
+            HF.UI.showToast('اسحب العنصر إلى المكان الجديد ثم اضغط ✓ للتأكيد.', 'info');
+          }, 2200);
+          e.preventDefault();
+          e.stopPropagation();
+          if (farmGrid.setPointerCapture) farmGrid.setPointerCapture(e.pointerId);
+          cameraTap = null;
+          return;
+        }
+
+        const paintPlot = plotIndex === null ? null : state.plots.find(p => p.index === plotIndex);
+        if (plotIndex !== null && (tool === 'seed' || tool === 'harvest' ||
+            (tool === 'smart' && paintPlot && paintPlot.status === 'ready'))) {
+          activePaintPointer = e.pointerId;
+          visitedDuringDrag.clear();
+          visitedDuringDrag.add(plotIndex);
+          applyPlotAction(plotIndex, false);
+          e.preventDefault();
+          e.stopPropagation();
+          if (farmGrid.setPointerCapture) farmGrid.setPointerCapture(e.pointerId);
+          cameraTap = null;
+          return;
+        }
+
         if (tool === 'plow' && plotIndex === null && !treeUid && !buildingId) {
           pendingPlowMovePointerId = e.pointerId;
           const viewport = document.getElementById('farm-viewport');
@@ -514,6 +551,32 @@
 
     window.addEventListener('pointermove', (e) => {
       if (HF.Camera && HF.Camera.isEnabled()) {
+        if (holdToMove && holdToMove.pointerId === e.pointerId) {
+          if (!holdToMove.activated && Math.hypot(e.clientX-holdToMove.startX, e.clientY-holdToMove.startY) > 12) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            holdToMove = null;
+          } else if (holdToMove.activated) {
+            renderPlacementGhost(e.clientX, e.clientY);
+            return;
+          }
+        }
+        if (activePaintPointer === e.pointerId) {
+          const paintIndex = getPlotIndexAtPoint(e.clientX, e.clientY);
+          if (paintIndex !== null && !visitedDuringDrag.has(paintIndex)) {
+            visitedDuringDrag.add(paintIndex);
+            const paintState = getState();
+            const paintPlot = paintState.plots.find(p => p.index === paintIndex);
+            const paintTool = paintToolFor(paintPlot, paintState);
+            if (paintTool) {
+              const previousTool = paintState.ui.activeTool;
+              paintState.ui.activeTool = paintTool;
+              applyPlotAction(paintIndex, true);
+              paintState.ui.activeTool = previousTool;
+            }
+          }
+          return;
+        }
         if (pendingPlowMovePointerId === e.pointerId) showPlowPreview(e.clientX, e.clientY);
         return;
       }
@@ -569,6 +632,12 @@
     });
 
     window.addEventListener('pointerup', (e) => {
+      if (activePaintPointer === e.pointerId) {
+        activePaintPointer = null;
+        visitedDuringDrag.clear();
+        cameraTap = null;
+        return;
+      }
       if (soilPinchActive) {
         soilPinchActive = false;
         cameraTap = null;
