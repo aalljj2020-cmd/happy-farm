@@ -391,14 +391,9 @@
       const c = HF.Data.GAME_CONFIG;
       const dx = (point.x - c.ORIGIN_X) / (c.TILE_W / 2);
       const dy = (point.y - c.ORIGIN_Y) / (c.TILE_H / 2);
-      const rawGx = (dx + dy) / 2, rawGy = (dy - dx) / 2;
-      const cellGx = Math.floor(rawGx) + 0.5, cellGy = Math.floor(rawGy) + 0.5;
-      const snapX = c.ORIGIN_X + (cellGx - cellGy) * c.TILE_W / 2;
-      const snapY = c.ORIGIN_Y + (cellGx + cellGy) * c.TILE_H / 2;
-      // A light magnetic pull: snap only when the finger is already close to a cell centre.
-      const useSnap = Math.hypot(point.x - snapX, point.y - snapY) <= 12;
-      const x = useSnap ? snapX : point.x;
-      const y = useSnap ? snapY : point.y;
+      // Free placement: do not magnetically snap the soil tile to a hidden grid.
+      const x = point.x;
+      const y = point.y;
       const placedDx = (x - c.ORIGIN_X) / (c.TILE_W / 2);
       const placedDy = (y - c.ORIGIN_Y) / (c.TILE_H / 2);
       const gx = (placedDx + placedDy) / 2, gy = (placedDy - placedDx) / 2;
