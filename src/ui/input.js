@@ -167,8 +167,12 @@
         ghost.className = 'placement-ghost';
         farmGrid.appendChild(ghost);
       }
-      let icon = tool === 'tree'
-        ? HF.Art.getItemSvg(state.ui.selectedTreeId || 'apple_tree')
+      const moving = holdToMove && holdToMove.activated ? holdToMove.entity : null;
+      let icon = moving
+        ? moving.type === 'tree' ? HF.Art.getItemSvg((state.trees.find(t => t.uid === moving.uid) || {}).typeId || 'apple_tree')
+          : moving.type === 'animal' ? HF.Art.getItemSvg((state.animals.find(a => a.uid === moving.uid) || {}).typeId || 'chicken')
+          : '🟫'
+        : tool === 'tree' ? HF.Art.getItemSvg(state.ui.selectedTreeId || 'apple_tree')
         : tool === 'move' ? '✋'
         : tool === 'animal' ? HF.Art.getItemSvg(state.ui.selectedAnimalId || 'chicken')
         : tool === 'seed' ? HF.Art.getItemSvg(state.ui.selectedSeedId || 'wheat')
@@ -711,6 +715,16 @@
       if (pendingPlacement && pendingPlacement.pointerId === e.pointerId) {
         pendingPlacement = null;
         movingEntity = null;
+        const ghost = farmGrid.querySelector('.placement-ghost');
+        if (ghost) ghost.remove();
+      }
+      if (holdToMove && holdToMove.pointerId === e.pointerId) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        holdToMove = null;
+      }
+      if (pendingMoveDrop) {
+        pendingMoveDrop = null;
         const ghost = farmGrid.querySelector('.placement-ghost');
         if (ghost) ghost.remove();
       }
