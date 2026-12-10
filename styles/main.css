@@ -1752,3 +1752,8 @@ body { position:fixed; inset:0; }
 }
 .placement-ghost.plow.invalid .placement-confirm { background:#999; opacity:.72; }
 .placement-ghost.plow .ghost-check-label { display:none!important; }
+
+/* Farm animals: 2x2 tile footprint in the farm world. */
+.farm-animal-object { position:absolute; z-index:7; width:112px; height:100px; padding:8px; border:0; background:transparent; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 3px 3px rgba(20,50,15,.3)); touch-action:manipulation; }
+.farm-animal-object svg { width:100%; height:100%; overflow:visible; }
+.farm-animal-object.ready { filter:drop-shadow(0 0 7px rgba(255,220,65,.9)); }
