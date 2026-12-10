@@ -97,37 +97,25 @@
     }
   }
 
+  function createStartLand() {
+    const n = HF.Data.GAME_CONFIG.START_BLOCKS || 4;
+    const blocks = [];
+    for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) blocks.push(bx + ',' + by);
+    return { blocks };
+  }
+
   function createInitialState() {
     const {
-      TOTAL_PLOTS,
-      INITIAL_UNLOCKED_PLOTS,
       INITIAL_COINS,
       INITIAL_GEMS,
       SAVE_VERSION,
     } = HF.Data.GAME_CONFIG;
 
+    // The farm begins as one continuous empty grass surface.
+    // Individual plots are created only when the player chooses a position.
     const plots = [];
-    for (let i = 0; i < TOTAL_PLOTS; i++) {
-      const plot = createPlot(i, i < INITIAL_UNLOCKED_PLOTS);
-      if (i === 0 || i === 1) {
-        plot.status = 'ready';
-        plot.cropId = 'wheat';
-        plot.watered = true;
-        plot.issueChecked = true;
-        plot.progressSec = HF.Data.CROPS.wheat.growSeconds;
-      } else if (i === 2) {
-        // One growing plot with a mild weed to introduce classic farm care
-        plot.status = 'growing';
-        plot.cropId = 'wheat';
-        plot.watered = false;
-        plot.issue = 'weed';
-        plot.issueChecked = true;
-        plot.progressSec = 7;
-      } else if (i === 3) {
-        plot.status = 'plowed';
-      }
-      plots.push(plot);
-    }
+    const boardSize = HF.Data.GAME_CONFIG.BOARD_SIZE || 16;
+    const farmSize = HF.Data.GAME_CONFIG.INITIAL_FARM_SIZE || 16;
 
     const state = {
       version: SAVE_VERSION,
@@ -137,8 +125,14 @@
       level: 1,
       xp: 0,
       plots,
+      farmSize,
+      boardSize,
+      land: createStartLand(),
+      origin: { x: HF.Data.GAME_CONFIG.ORIGIN_X, y: HF.Data.GAME_CONFIG.ORIGIN_Y },
       trees: [],
+      treeInventory: {},
       animals: [],
+      animalInventory: {},
       kitchenQueue: [],
       barn: {
         wheat: 2,
@@ -176,7 +170,7 @@
         totalCoinsEarned: 0,
       },
       ui: {
-        activeTool: 'smart', // 'smart' | 'plow' | 'seed' | 'water' | 'fertilizer' | 'clean' | 'harvest'
+        activeTool: 'plow', // selected farm tool
         selectedSeedId: 'wheat',
         selectedFertId: 'normal',
       },
@@ -207,14 +201,45 @@
     merged.ui = Object.assign({}, base.ui, loaded.ui || {});
     merged.settings = Object.assign({}, base.settings, loaded.settings || {});
 
-    if (!Array.isArray(merged.plots) || merged.plots.length !== HF.Data.GAME_CONFIG.TOTAL_PLOTS) {
-      merged.plots = base.plots;
-    } else {
-      merged.plots = merged.plots.map((p, idx) => Object.assign(createPlot(idx, idx < 9), p));
+    const farmSize = Math.max(16, Number(loaded.farmSize) || 16);
+    const boardSize = Math.max(16, Number(loaded.boardSize) || 16);
+    const savedPlots = Array.isArray(loaded.plots) ? loaded.plots : [];
+    // Keep only plots actually placed by the player, preserving their freeform
+    // coordinates. Never regenerate a full grid when loading a save.
+    merged.plots = savedPlots.map((plot, index) => Object.assign(
+      createPlot(index, true),
+      plot,
+      { index, unlocked: true, issue: null, issueChecked: true }
+    ));
+    merged.farmSize = farmSize;
+    merged.boardSize = boardSize;
+
+    // Land: owned 4x4 blocks. Older saves (v<5) kept positions relative to the
+    // top corner of a board; shift them to the fixed world origin.
+    const loadedBlocks = loaded.land && Array.isArray(loaded.land.blocks) ? loaded.land.blocks : null;
+    merged.land = { blocks: (loadedBlocks || createStartLand().blocks).filter((b) => /^\d+,\d+$/.test(b)) };
+    if (!merged.land.blocks.length) merged.land = createStartLand();
+    // Items are stored in world pixels. If the world origin changed (or the save is old),
+    // shift everything by the difference so items keep their place relative to the land.
+    {
+      const { ORIGIN_X, ORIGIN_Y, TILE_W } = HF.Data.GAME_CONFIG;
+      const v = Number(loaded.version) || 0;
+      const saved = loaded.origin && Number.isFinite(loaded.origin.x)
+        ? loaded.origin
+        : (v < 5 ? { x: boardSize * (TILE_W / 2), y: 0 } : { x: 1200, y: 760 });
+      const dx = ORIGIN_X - saved.x, dy = ORIGIN_Y - saved.y;
+      if (dx || dy) {
+        merged.plots.forEach((p) => { if (Number.isFinite(p.x)) { p.x += dx; p.y += dy; } });
+        (Array.isArray(loaded.trees) ? loaded.trees : []).forEach((t) => { if (Number.isFinite(t.x)) { t.x += dx; t.y += dy; } });
+        (Array.isArray(loaded.animals) ? loaded.animals : []).forEach((v) => { if (Number.isFinite(v.x)) { v.x += dx; v.y += dy; } });
+      }
+      merged.origin = { x: ORIGIN_X, y: ORIGIN_Y };
     }
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
+    merged.treeInventory = Object.assign({}, loaded.treeInventory || {});
     if (!Array.isArray(merged.animals)) merged.animals = [];
+    merged.animalInventory = Object.assign({}, loaded.animalInventory || {});
     if (!Array.isArray(merged.kitchenQueue)) merged.kitchenQueue = [];
     if (!Array.isArray(merged.orders)) merged.orders = [];
     if (typeof merged.gems !== 'number') merged.gems = base.gems;
@@ -249,11 +274,7 @@
   }
 
   function getPlotSpeedMultiplier(plot) {
-    let mult = plot.watered ? HF.Data.GAME_CONFIG.WATER_SPEED_MULTIPLIER : 1;
-    if (plot.issue) {
-      mult *= HF.Data.GAME_CONFIG.WEED_SLOW_MULTIPLIER;
-    }
-    return mult;
+    return plot.watered ? HF.Data.GAME_CONFIG.WATER_SPEED_MULTIPLIER : 1;
   }
 
   function advanceSimulation(state, nowMs) {
@@ -275,14 +296,6 @@
         const speed = getPlotSpeedMultiplier(plot);
         plot.progressSec = Math.min(crop.growSeconds, (plot.progressSec || 0) + elapsedSec * speed);
 
-        // One-time check around 35% growth to optionally spawn a harmless weed or bug
-        if (!plot.issueChecked && plot.progressSec >= crop.growSeconds * 0.35 && plot.progressSec < crop.growSeconds) {
-          plot.issueChecked = true;
-          const chance = hasScarecrow ? 0.1 : 0.25;
-          if (Math.random() < chance) {
-            plot.issue = Math.random() < 0.55 ? 'weed' : 'bug';
-          }
-        }
 
         if (plot.progressSec >= crop.growSeconds) {
           plot.status = 'ready';

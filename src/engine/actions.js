@@ -238,19 +238,87 @@
   function unlockPlot(state, plotIndex) {
     const plot = state.plots[plotIndex];
     if (!plot || plot.unlocked) return { ok: false };
-    const cost = HF.Data.PLOT_UNLOCK_COSTS[plotIndex] || 500;
-    if (state.coins < cost) {
-      return fail(`تحتاج ${cost} عملة لتوسيع المزرعة وفتح هذه القطعة.`, state);
+    const oldSize = state.farmSize || 16;
+    const nextSize = oldSize + 4;
+    const nextBoard = nextSize + 4;
+    const cost = 500 + Math.max(0, oldSize - 16) * 120;
+    if (state.coins < cost) return fail(`تحتاج ${cost} عملة لتوسعة المزرعة إلى ${nextSize}×${nextSize}.`, state);
+
+    const oldBoard = state.boardSize || Math.round(Math.sqrt(state.plots.length));
+    const nextPlots = [];
+    for (let row = 0; row < nextBoard; row++) {
+      for (let col = 0; col < nextBoard; col++) {
+        const nextIndex = row * nextBoard + col;
+        const oldIndex = row * oldBoard + col;
+        const existing = state.plots[oldIndex];
+        const nextPlot = existing ? Object.assign({}, existing, { index: nextIndex }) : createExpansionPlot(nextIndex);
+        nextPlot.unlocked = row < nextSize && col < nextSize;
+        if (!existing && nextPlot.unlocked) nextPlot.status = 'empty';
+        nextPlots.push(nextPlot);
+      }
     }
     state.coins -= cost;
-    plot.unlocked = true;
-    plot.status = 'empty';
+    state.farmSize = nextSize;
+    state.boardSize = nextBoard;
+    state.plots = nextPlots;
     HF.Audio.play('coin', state.settings);
     return {
       ok: true,
-      message: `تم فتح قطعة أرض جديدة! (-${cost} 🪙)`,
-      effect: { type: 'unlock', plotIndex, label: 'أرض جديدة!' },
+      message: `تم توسيع المزرعة إلى ${nextSize}×${nextSize}! (+4 صفوف وأعمدة) -${cost} 🪙`,
+      effect: { type: 'expansion', farmSize: nextSize, label: `توسعة ${nextSize}×${nextSize}` },
     };
+  }
+
+  /* ---- Land blocks (4x4 tiles each). Land only grows toward the bottom
+         (+gx = bottom-right, +gy = bottom-left), never toward the top corner. ---- */
+  function landSet(state) {
+    return new Set((state.land && state.land.blocks) || []);
+  }
+
+  function getExpandableBlocks(state) {
+    const max = HF.Data.GAME_CONFIG.MAX_BLOCKS_PER_SIDE;
+    const owned = landSet(state);
+    const out = [];
+    const seen = new Set();
+    owned.forEach((key) => {
+      const [bx, by] = key.split(',').map(Number);
+      [[bx + 1, by], [bx, by + 1]].forEach(([nx, ny]) => {
+        const k = nx + ',' + ny;
+        if (nx >= max || ny >= max || owned.has(k) || seen.has(k)) return;
+        seen.add(k);
+        out.push({ bx: nx, by: ny, key: k });
+      });
+    });
+    return out;
+  }
+
+  function getLandExpandCost(state) {
+    const { START_BLOCKS, LAND_EXPAND_BASE, LAND_EXPAND_STEP } = HF.Data.GAME_CONFIG;
+    const extra = Math.max(0, landSet(state).size - START_BLOCKS * START_BLOCKS);
+    return LAND_EXPAND_BASE + extra * LAND_EXPAND_STEP;
+  }
+
+  function expandLand(state, bx, by) {
+    const key = bx + ',' + by;
+    if (!getExpandableBlocks(state).some((b) => b.key === key)) {
+      return fail('لا يمكن توسيع الأرض في هذا المكان.', state);
+    }
+    const cost = getLandExpandCost(state);
+    if (state.coins < cost) return fail('تحتاج ' + cost + ' عملة لفتح قطعة أرض جديدة (4×4).', state);
+    state.coins -= cost;
+    state.land.blocks.push(key);
+    HF.Audio.play('coin', state.settings);
+    return { ok: true, message: 'تم فتح أرض جديدة 4×4 تربة! -' + cost + ' 🪙' };
+  }
+
+  function isPointOnLand(state, gx, gy) {
+    const n = HF.Data.GAME_CONFIG.BLOCK_TILES;
+    if (gx < 0 || gy < 0) return false;
+    return landSet(state).has(Math.floor(gx / n) + ',' + Math.floor(gy / n));
+  }
+
+  function createExpansionPlot(index) {
+    return { index, unlocked: false, status: 'empty', cropId: null, watered: false, issue: null, issueChecked: false, progressSec: 0 };
   }
 
   function buyFertilizer(state, fertId) {
@@ -271,25 +339,16 @@
   function buyTree(state, treeTypeId) {
     const def = HF.Data.TREES[treeTypeId];
     if (!def) return fail('شجرة غير معروفة.', state);
-    if (state.level < def.unlockLevel) {
-      return fail(`تُفتح عند المستوى ${def.unlockLevel}.`, state);
-    }
-    if (state.trees.length >= HF.Data.GAME_CONFIG.MAX_TREES) {
-      return fail(`البستان ممتلئ! الحد الأقصى ${HF.Data.GAME_CONFIG.MAX_TREES} أشجار.`, state);
-    }
-    if (state.coins < def.cost) {
-      return fail(`تحتاج ${def.cost} عملة لغرس ${def.name}.`, state);
-    }
+    if (state.level < def.unlockLevel) return fail(`تُفتح عند المستوى ${def.unlockLevel}.`, state);
+    const owned = state.trees.length + Object.values(state.treeInventory || {}).reduce((sum, n) => sum + n, 0);
+    if (owned >= HF.Data.GAME_CONFIG.MAX_TREES) return fail('وصلت للحد الأقصى للأشجار.', state);
+    if (state.coins < def.cost) return fail(`تحتاج ${def.cost} عملة لشراء ${def.name}.`, state);
     state.coins -= def.cost;
-    state.trees.push({
-      uid: 'tree_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-      typeId: treeTypeId,
-      status: 'growing',
-      progressSec: 0,
-    });
+    state.treeInventory = state.treeInventory || {};
+    state.treeInventory[treeTypeId] = (state.treeInventory[treeTypeId] || 0) + 1;
     state.stats.treesBoughtCount += 1;
-    HF.Audio.play('plant', state.settings);
-    return { ok: true, message: `تم غرس ${def.name} في البستان!` };
+    HF.Audio.play('coin', state.settings);
+    return { ok: true, message: 'تم شراء كيس ' + def.name + '. اختره ثم ضعه في المزرعة.' };
   }
 
   function harvestTree(state, treeUid) {
@@ -303,6 +362,7 @@
     const xpResult = HF.State.addXp(state, def.xp);
     tree.status = 'growing';
     tree.progressSec = 0;
+    tree.cared = false;
 
     HF.Audio.play(xpResult.leveledUp ? 'levelup' : 'harvest', state.settings);
     return {
@@ -340,16 +400,28 @@
     }
     if (state.coins < def.cost) return fail(`تحتاج ${def.cost} عملة لشراء ${def.name}.`, state);
 
+    const inventoryCount = Object.values(state.animalInventory || {}).reduce((sum, n) => sum + n, 0);
+    if (state.animals.length + inventoryCount >= HF.Data.GAME_CONFIG.MAX_ANIMALS) return fail('وصلت للحد الأقصى للحيوانات.', state);
     state.coins -= def.cost;
-    state.animals.push({
-      uid: 'ani_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-      typeId: animalTypeId,
-      status: 'hungry',
-      progressSec: 0,
-    });
+    state.animalInventory = state.animalInventory || {};
+    state.animalInventory[animalTypeId] = (state.animalInventory[animalTypeId] || 0) + 1;
+    state.ui.selectedAnimalId = animalTypeId;
+    state.ui.activeTool = 'animal';
     state.stats.animalsBoughtCount += 1;
     HF.Audio.play('animal', state.settings);
-    return { ok: true, message: `تم شراء ${def.name} وإضافتها للمرعى!` };
+    return { ok: true, message: 'تم شراء ' + def.name + '. اسحبها وضعها داخل أرض المزرعة.' };
+  }
+
+  function placeAnimal(state, animalTypeId, x, y) {
+    const def = HF.Data.ANIMALS[animalTypeId];
+    const count = (state.animalInventory && state.animalInventory[animalTypeId]) || 0;
+    if (!def || count <= 0) return fail('لا يوجد هذا الحيوان في المخزون.', state);
+    if (state.animals.length >= HF.Data.GAME_CONFIG.MAX_ANIMALS) return fail('وصلت للحد الأقصى للحيوانات.', state);
+    state.animalInventory[animalTypeId] = count - 1;
+    state.animals.push({ uid: 'ani_' + Date.now() + '_' + Math.floor(Math.random() * 10000), typeId: animalTypeId, x, y, status: 'hungry', progressSec: 0 });
+    state.ui.contextTarget = null;
+    HF.Audio.play('animal', state.settings);
+    return { ok: true, message: 'تم وضع الحيوان داخل المزرعة.' };
   }
 
   function feedAnimal(state, animalUid) {
@@ -587,11 +659,16 @@
   HF.Actions = {
     interactWithPlot,
     unlockPlot,
+    getExpandableBlocks,
+    getLandExpandCost,
+    expandLand,
+    isPointOnLand,
     buyFertilizer,
     buyTree,
     harvestTree,
     buyDecoration,
     buyAnimal,
+    placeAnimal,
     feedAnimal,
     collectAnimal,
     startCraft,

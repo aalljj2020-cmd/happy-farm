@@ -17,18 +17,35 @@
   'use strict';
 
   const GAME_CONFIG = {
-    TOTAL_PLOTS: 20,
-    INITIAL_UNLOCKED_PLOTS: 9,
+    BOARD_SIZE: 16,
+    INITIAL_FARM_SIZE: 16,
+    TOTAL_PLOTS: 256,
+    INITIAL_UNLOCKED_PLOTS: 256,
     MAX_ANIMALS: 8,
     MAX_TREES: 6,
     WATER_SPEED_MULTIPLIER: 2,
     WEED_SLOW_MULTIPLIER: 0.7,
-    INITIAL_COINS: 150,
+    DEV_MODE: true,
+    INITIAL_COINS: 999000,
     INITIAL_GEMS: 8,
     ACTIVE_ORDERS_COUNT: 3,
     ORDER_BONUS_MULTIPLIER: 1.4,
     AUTOSAVE_INTERVAL_MS: 5000,
-    SAVE_VERSION: 2,
+    SAVE_VERSION: 6,
+    // World geometry (isometric, fixed). One soil tile = 56x32 px. The top corner
+    // of the farm land never moves, so existing items keep their position when
+    // the land expands toward the bottom / bottom-right / bottom-left.
+    TILE_W: 56,
+    TILE_H: 32,
+    WORLD_W: 3325,
+    WORLD_H: 1900,
+    ORIGIN_X: 1662,
+    ORIGIN_Y: 760,
+    BLOCK_TILES: 4,        // each expansion opens a 4x4 tile block
+    START_BLOCKS: 4,       // starting land = 4x4 blocks = 16x16 tiles
+    MAX_BLOCKS_PER_SIDE: 8,
+    LAND_EXPAND_BASE: 500,
+    LAND_EXPAND_STEP: 150,
     NEIGHBOR_COOLDOWN_MS: 90 * 1000, // 90 seconds per neighbor visit action
   };
 
