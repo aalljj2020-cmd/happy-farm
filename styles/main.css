@@ -1234,3 +1234,2826 @@ body {
     flex-wrap: wrap;
   }
 }
+
+
+/* ==================== ISOMETRIC FARM CAMERA — STEP 1 ==================== */
+.farm-board-card {
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(214,245,255,.96), rgba(164,220,143,.96));
+}
+.farm-camera-shell {
+  position: relative;
+  border: 1px solid rgba(75,126,53,.45);
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.32), transparent 58%),
+    linear-gradient(145deg, #b9e8f6 0%, #d8f1e4 42%, #8acb62 43%, #64ad45 100%);
+  box-shadow: inset 0 0 35px rgba(39,91,40,.18);
+}
+.farm-camera-toolbar {
+  position: absolute;
+  z-index: 30;
+  top: 9px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid #d7b56d;
+  border-radius: 14px;
+  background: rgba(255,248,222,.94);
+  box-shadow: 0 3px 10px rgba(54,43,18,.2);
+}
+.farm-camera-toolbar button {
+  min-width: 32px;
+  height: 30px;
+  border: 1px solid #c89a43;
+  border-radius: 9px;
+  background: linear-gradient(#fff4bf,#e9bd55);
+  color: #684317;
+  font: 900 20px/1 inherit;
+  cursor: pointer;
+}
+#farm-zoom-reset { min-width: 48px; font-size: 11px; }
+#farm-zoom-label { min-width: 38px; text-align: center; color: #684317; font-size: 11px; font-weight: 900; }
+.farm-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(340px, 57vh, 610px);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.farm-viewport.is-panning { cursor: grabbing; }
+.farm-camera {
+  position: absolute;
+  width: min(92%, 760px);
+  min-width: 560px;
+  left: 50%;
+  top: 50%;
+  transform-origin: center center;
+  will-change: transform;
+}
+.farm-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(72px, 1fr));
+  gap: 12px 8px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 36px 28px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.12) 25%, transparent 25%) 0 0/34px 34px,
+    linear-gradient(315deg, rgba(28,91,28,.08) 25%, transparent 25%) 0 0/34px 34px,
+    linear-gradient(180deg,#75bd4f,#4d9639);
+  clip-path: polygon(50% 0,100% 22%,100% 78%,50% 100%,0 78%,0 22%);
+  filter: drop-shadow(0 12px 8px rgba(35,75,28,.25));
+}
+.plot-tile {
+  aspect-ratio: 1.28 / 1;
+  min-width: 0;
+  border-radius: 0;
+  clip-path: polygon(50% 0,100% 25%,50% 50%,0 25%);
+  padding: 2px 4px 16px;
+  background: linear-gradient(145deg,#a4df70,#6cb447);
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow: visible;
+}
+.plot-tile::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 0;
+  background: linear-gradient(145deg,#9bd86a,#65ad43);
+  filter: drop-shadow(0 3px 2px rgba(34,72,22,.28));
+}
+.plot-tile.empty::before { background: linear-gradient(145deg,#a9e878,#65b44b); }
+.plot-tile.plowed::before,
+.plot-tile.growing::before,
+.plot-tile.ready::before { background: repeating-linear-gradient(145deg,#80502b 0 7px,#603719 7px 10px); }
+.plot-tile.locked::before { background: repeating-linear-gradient(145deg,#8da77b 0 7px,#66865a 7px 12px); }
+.plot-tile > * { position: relative; z-index: 1; }
+.plot-tile .plot-art { min-height: 24px; }
+.plot-tile .plot-footer { transform: translateY(4px); }
+.plot-tile .water-chip,.plot-tile .ready-chip,.plot-tile .issue-chip { top: 18%; }
+.farm-camera-hint {
+  margin: 0;
+  padding: 7px 12px 9px;
+  text-align: center;
+  color: #315d2c;
+  font-size: .72rem;
+  font-weight: 800;
+  background: rgba(255,255,255,.35);
+}
+@media (max-width: 620px) {
+  .farm-viewport { height: 430px; }
+  .farm-camera { min-width: 520px; width: 520px; }
+  .farm-grid { gap: 8px 5px; padding: 30px 22px; }
+  .farm-board-card { padding: 8px; }
+  .gesture-tip { display: none; }
+}
+
+
+/* Fixed isometric-style field: 16x16 unlocked, expansion land to bottom/right */
+.farm-grid{display:grid;grid-template-columns:repeat(20,38px);grid-auto-rows:27px;gap:0;width:max-content;max-width:none;padding:22px;margin:0;border-radius:18px;background:linear-gradient(145deg,#82c95a,#4f9d35);border:3px solid #397d2a;}
+.plot-tile{width:42px;height:30px;min-width:42px;box-sizing:border-box;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);padding:2px;overflow:hidden;transition:filter .12s ease;}
+.plot-tile:active{transform:none;filter:brightness(1.15);}
+.plot-tile.empty{background:linear-gradient(180deg,#a4e276,#6bb84b);border:0;}
+.plot-tile.plowed,.plot-tile.growing,.plot-tile.ready{border:0;}
+.plot-tile.locked{background:repeating-linear-gradient(135deg,#376d2d 0 5px,#285823 5px 10px);border:0;color:#d6e8bd;}
+.plot-tile.locked .plot-lock-icon{font-size:10px;opacity:.8;}
+.plot-lock-cost{display:none;}
+.plot-tile .plot-art .art-svg{width:70%;height:70%;}
+.plot-tile .plot-crop-name,.plot-tile .plot-timer,.plot-tile .plot-harvest-hint{font-size:7px;}
+.farm-viewport{overflow:hidden;}.farm-camera{width:max-content;}
+@media(max-width:600px){.farm-grid{grid-template-columns:repeat(20,32px);grid-auto-rows:23px;padding:16px;}.plot-tile{width:36px;height:26px;min-width:36px;}}
+
+
+/* True isometric diamond lattice: each plot is positioned by row/column coordinates */
+.farm-camera { width:max-content; min-width:0; }
+.farm-grid {
+  --iso-half-w:28px;
+  --iso-half-h:16px;
+  position:relative;
+  display:block;
+  width:max-content;
+  max-width:none;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  clip-path:none;
+  filter:drop-shadow(0 12px 8px rgba(35,75,28,.25));
+}
+.plot-tile {
+  position:absolute;
+  width:calc(var(--iso-half-w) * 2);
+  height:calc(var(--iso-half-h) * 2);
+  min-width:0;
+  aspect-ratio:auto;
+  margin:0;
+  padding:2px;
+  border:0!important;
+  border-radius:0;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  transform:none!important;
+}
+.plot-tile.empty { background:linear-gradient(145deg,#a9e878,#65b44b); }
+.plot-tile.plowed,.plot-tile.growing,.plot-tile.ready { background:repeating-linear-gradient(145deg,#80502b 0 7px,#603719 7px 10px); }
+.plot-tile.locked { background:repeating-linear-gradient(145deg,#315f2b 0 6px,#244c20 6px 12px); color:#d6e8bd; }
+.plot-tile.locked .plot-lock-icon { font-size:10px; opacity:.8; }
+.plot-lock-cost { display:none; }
+.plot-tile .plot-art { width:70%; min-height:0; flex:1; }
+.plot-tile .plot-footer { display:none; }
+.plot-tile .water-chip,.plot-tile .ready-chip,.plot-tile .issue-chip { top:12%; font-size:7px; }
+.plot-tile .plot-art .art-svg { width:76%; height:76%; }
+@media(max-width:620px) {
+  .farm-grid { --iso-half-w:22px; --iso-half-h:13px; }
+  .plot-tile { width:calc(var(--iso-half-w)*2); height:calc(var(--iso-half-h)*2); }
+  .plot-tile .plot-lock-icon { font-size:8px; }
+}
+
+
+/* ===== Fixed grassy world + independent farm camera ===== */
+.farm-camera-shell { background:linear-gradient(180deg,#b9e8f6 0%,#d7f0e2 42%,#9bd36e 100%); }
+.farm-viewport { touch-action:none; overflow:hidden; }
+.farm-camera { position:absolute; left:50%; top:50%; width:max-content; min-width:0; transform-origin:center center; }
+.farm-grid {
+  position:relative; display:block; padding:0; margin:0; max-width:none;
+  border:0; border-radius:0; background:transparent; clip-path:none; filter:none;
+}
+.farm-grid::before { content:none; }
+.plot-tile {
+  position:absolute; z-index:1; box-sizing:border-box;
+  width:calc(var(--iso-half-w)*2 - var(--plot-gap));
+  height:calc(var(--iso-half-h)*2 - var(--plot-gap));
+  min-width:0; margin:0; padding:0; border:0!important; border-radius:0;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  transform:none!important; display:flex; align-items:center; justify-content:center;
+}
+.plot-tile.plot-slot {
+  z-index:1; background:transparent!important; color:transparent;
+  cursor:crosshair; box-shadow:none!important;
+}
+.plot-tile.plot-slot:focus-visible { outline:2px solid #fff; outline-offset:-5px; }
+.plot-tile.plowed {
+  z-index:2; background:repeating-linear-gradient(145deg,#8a5a32 0 5px,#704322 5px 8px);
+  box-shadow:inset 0 0 0 1px rgba(255,220,160,.3);
+}
+.plot-tile.growing,.plot-tile.ready {
+  z-index:3; background:linear-gradient(145deg,#9a6a3b,#704321);
+  box-shadow:inset 0 0 0 1px rgba(255,220,160,.35);
+}
+.plot-tile .plot-art { width:75%; height:75%; min-height:0; display:flex; align-items:center; justify-content:center; }
+.plot-tile .plot-art .art-svg { width:100%; height:100%; }
+.plot-tile .water-chip,.plot-tile .ready-chip,.plot-tile .issue-chip { top:8%; font-size:8px; }
+.plot-tile .mini-progress { position:absolute; left:24%; right:24%; bottom:18%; height:3px; }
+.farm-camera-toolbar #farm-camera-toggle.active { background:linear-gradient(#d9f5c8,#8acb64); border-color:#4e8b35; }
+.farm-viewport.camera-enabled { cursor:grab; }
+.farm-viewport.camera-enabled.is-panning { cursor:grabbing; }
+.farm-camera-hint { min-height:18px; }
+
+
+/* Cursor-following item ghost, toolbar and contextual farm actions */
+.placement-ghost {
+  position:absolute; z-index:40; width:56px; height:32px; pointer-events:none;
+  display:flex; align-items:center; justify-content:center; opacity:.72;
+  border:2px dashed rgba(255,255,255,.95);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:rgba(255,255,255,.28);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));
+}
+.placement-ghost svg { width:52px; height:52px; }
+.placement-ghost.tree { width:56px; height:64px; border:0; clip-path:none; background:transparent; }
+.placement-ghost.tree svg { width:64px; height:64px; }
+.placement-ghost.seed,.placement-ghost.water,.placement-ghost.fertilizer { width:56px; height:32px; border:0; clip-path:none; background:rgba(255,255,255,.18); font-size:27px; }
+.farm-camera-toolbar button[data-tool] { min-width:34px; height:32px; display:flex; align-items:center; justify-content:center; }
+.farm-camera-toolbar button[data-tool].active { background:linear-gradient(#ffe07d,#f0ab24); outline:2px solid #fff4c2; }
+.farm-context-actions {
+  position:absolute; z-index:35; top:52px; right:12px; display:flex; gap:6px;
+  padding:6px; border-radius:12px; background:rgba(255,249,226,.96);
+  border:1px solid #d5ad62; box-shadow:0 3px 12px rgba(0,0,0,.2);
+}
+.farm-context-actions[hidden] { display:none; }
+.farm-context-actions button {
+  border:1px solid #a97836; border-radius:9px; padding:7px 10px;
+  background:linear-gradient(#fff2bd,#e9bf62); color:#593a16;
+  font:800 13px inherit; cursor:pointer;
+}
+.tree-object {
+  position:absolute; z-index:8; width:56px; height:64px; padding:0;
+  border:0; background:transparent; cursor:pointer; overflow:visible;
+}
+.tree-object svg { width:64px; height:64px; filter:drop-shadow(0 3px 2px rgba(0,0,0,.28)); }
+.tree-object.ready { filter:drop-shadow(0 0 5px #ffe77c); }
+.tree-ready { position:absolute; top:-4px; right:-3px; font-size:14px; }
+.tree-progress { position:absolute; left:10px; right:10px; bottom:0; height:3px; border-radius:3px; background:linear-gradient(90deg,#f4d34d var(--tree-progress),rgba(255,255,255,.4) 0); }
+.orchard-card { display:none!important; }
+@media(max-width:680px) {
+ .farm-camera-toolbar { flex-wrap:wrap; max-width:calc(100% - 16px); }
+ .farm-camera-toolbar button[data-tool] { min-width:30px; }
+ .farm-context-actions { top:60px; right:6px; }
+}
+
+
+/* ===== World scene: background / land / expansion buttons ===== */
+.world-bg, .land-layer { position:absolute; inset:0; pointer-events:none; background-size:cover; background-position:center; }
+.world-bg { z-index:0; }
+.world-bg.has-image svg { opacity:0; }
+.land-layer { z-index:1; }
+.farm-grid { z-index:2; }
+.expand-layer { position:absolute; inset:0; z-index:6; pointer-events:none; }
+.expand-btn {
+  position:absolute; transform:translate(-50%,-50%); pointer-events:auto;
+  min-width:78px; padding:7px 10px; border:2px dashed rgba(255,255,255,.95); border-radius:16px;
+  background:rgba(34,90,30,.55); color:#fff; font:900 22px/1 inherit; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px; text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.expand-btn small { font-size:12px; font-weight:800; }
+.expand-btn.poor { opacity:.7; filter:grayscale(.5); }
+.expand-btn:active { filter:brightness(1.2); }
+
+/* Painted world background (assets/world/background.webp) */
+.world-bg.has-image { background-size:100% 100%; background-position:center top; background-color:#89c846; }
+
+
+/* ===== Mobile-first full-screen farm HUD ===== */
+html, body {
+  width:100%; height:100%; min-height:100%; margin:0; overflow:hidden;
+  overscroll-behavior:none; touch-action:none;
+}
+body { position:fixed; inset:0; }
+.app-shell.mobile-farm-app {
+  position:fixed; inset:0; width:100%; height:100%; height:100dvh; min-height:0;
+  display:block; overflow:hidden; padding:0;
+  padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+}
+.mobile-hud {
+  position:absolute; z-index:70; top:calc(env(safe-area-inset-top) + 7px);
+  left:10px; right:10px; min-height:48px; padding:6px 9px;
+  display:flex; flex-wrap:nowrap; justify-content:space-between; align-items:center; gap:7px;
+  border:1px solid rgba(255,235,178,.8); border-radius:15px;
+  background:rgba(91,57,29,.88); box-shadow:0 3px 12px rgba(0,0,0,.22);
+  backdrop-filter:blur(8px);
+}
+.mobile-hud .hud-player { display:flex; flex-direction:column; gap:3px; min-width:84px; }
+.mobile-hud .level-badge { width:max-content; padding:2px 7px; font-size:11px; }
+.mobile-hud .xp-bar-wrap { width:clamp(76px,24vw,128px); height:7px; margin:0; }
+.mobile-hud .xp-bar-text { display:none; }
+.mobile-hud .hud-resources { flex:1; justify-content:center; flex-wrap:nowrap; gap:5px; }
+.mobile-hud .coin-pill,.mobile-hud .gem-pill { padding:5px 8px; font-size:12px; gap:4px; white-space:nowrap; }
+.menu-wrap { position:relative; flex:0 0 auto; }
+.menu-toggle {
+  width:38px; height:38px; border:1px solid #f4d28b; border-radius:12px;
+  color:#fff7df; background:linear-gradient(#a8733e,#70431f);
+  font:900 20px/1 inherit; box-shadow:0 2px 5px rgba(0,0,0,.2);
+}
+.game-menu {
+  position:absolute; top:46px; right:0; width:190px; padding:7px;
+  display:flex; flex-direction:column; gap:4px; border:1px solid #dfbd78;
+  border-radius:14px; background:rgba(255,249,231,.98); box-shadow:0 8px 24px rgba(0,0,0,.25);
+}
+.game-menu[hidden] { display:none; }
+.game-menu button {
+  position:relative; width:100%; min-height:39px; padding:7px 10px; text-align:right;
+  border:0; border-radius:9px; color:#55391d; background:#fff2d2;
+  font:800 13px inherit;
+}
+.mobile-farm-world { position:absolute; inset:0; width:100%; max-width:none; margin:0; padding:0; display:block; }
+.farm-camera-shell {
+  position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0;
+  overflow:hidden; box-shadow:none; background:#8bc85b;
+}
+.farm-viewport { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; touch-action:none; }
+.farm-camera { width:max-content; min-width:0; }
+.mobile-tool-stack {
+  position:absolute; z-index:55; top:auto; left:auto; right:12px;
+  bottom:calc(env(safe-area-inset-bottom) + 16px);
+  display:flex; flex-direction:column; flex-wrap:nowrap; gap:7px;
+  padding:7px; border-radius:16px; background:rgba(91,57,29,.82);
+  border:1px solid rgba(255,229,174,.75); box-shadow:0 4px 14px rgba(0,0,0,.24);
+  backdrop-filter:blur(6px);
+}
+.mobile-tool-stack button {
+  width:42px; min-width:42px; height:42px; border:1px solid #e5c078;
+  border-radius:12px; color:#65411b; background:linear-gradient(#fff4c7,#e6b84f);
+  font:900 20px/1 inherit; touch-action:manipulation;
+}
+.mobile-tool-stack button.active { outline:2px solid #fff; background:linear-gradient(#d9f5c8,#8acb64); }
+.mobile-tool-stack #farm-camera-toggle { display:none!important; }
+.farm-camera-hint { display:none!important; }
+#farm-context-actions { position:absolute; z-index:58; top:auto; bottom:calc(env(safe-area-inset-bottom) + 76px); right:12px; }
+.toast-banner { top:calc(env(safe-area-inset-top) + 64px); }
+.legacy-render-targets { display:none!important; }
+#modal-backdrop { padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px); }
+.modal-dialog { width:min(100%,560px); max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px); border-radius:18px; }
+.modal-body { overscroll-behavior:contain; }
+.plot-tile { touch-action:manipulation; }
+.placement-ghost { pointer-events:none; opacity:1; border:2px solid rgba(255,255,255,.95); }
+.placement-ghost.valid { background:rgba(44,190,65,.52); filter:drop-shadow(0 0 5px rgba(34,180,55,.9)); }
+.placement-ghost.invalid { background:rgba(220,45,45,.55); filter:drop-shadow(0 0 5px rgba(220,45,45,.9)); }
+.placement-ghost .placement-confirm {
+  position:absolute; pointer-events:auto; right:-9px; top:-20px; z-index:3;
+  width:29px; height:29px; padding:0; border:2px solid #fff; border-radius:50%;
+  color:#fff; background:#249c37; font:900 18px/1 Arial; box-shadow:0 2px 7px rgba(0,0,0,.35);
+}
+.placement-ghost.invalid .placement-confirm { background:#999; opacity:.7; }
+.world-building {
+  position:absolute; z-index:9; width:104px; height:96px; padding:0; border:0;
+  background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  filter:drop-shadow(0 5px 3px rgba(0,0,0,.28)); touch-action:manipulation;
+}
+.world-building .building-art { font-size:58px; line-height:1; }
+.world-building .building-label {
+  margin-top:-2px; padding:3px 8px; border-radius:9px; white-space:nowrap;
+  color:#563719; background:rgba(255,248,220,.94); border:1px solid #d8b46a;
+  font-size:11px; font-weight:900;
+}
+@media (min-width:700px) {
+  .mobile-hud { left:18px; right:18px; max-width:620px; margin-inline:auto; }
+  .mobile-tool-stack { right:18px; }
+}
+
+
+/* Short grass edging around each placed soil tile + seed selection panel */
+.plot-tile { isolation:isolate; filter:drop-shadow(0 0 2px #8bcf5e) drop-shadow(0 2px 1px rgba(25,70,25,.35)); }
+.plot-tile::before {
+  content:""; position:absolute; z-index:-1; inset:-3px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:
+    radial-gradient(ellipse at 15% 48%,#a3db70 0 2px,transparent 3px),
+    radial-gradient(ellipse at 82% 44%,#9bd66a 0 2px,transparent 3px),
+    linear-gradient(145deg,#8bcf5e,#5eaa43);
+}
+.plot-tile.plowed::before,.plot-tile.growing::before,.plot-tile.ready::before {
+  background:
+    radial-gradient(ellipse at 15% 48%,#a3db70 0 2px,transparent 3px),
+    radial-gradient(ellipse at 82% 44%,#9bd66a 0 2px,transparent 3px),
+    linear-gradient(145deg,#80c65a,#5b9e3d);
+}
+.placement-ghost .ghost-check-label {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:#fff; font:900 20px/1 Arial; text-shadow:0 1px 3px rgba(0,0,0,.65);
+}
+.placement-ghost.invalid .placement-confirm { background:#9a9a9a; }
+.seed-picker-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.seed-picker-card { min-width:0; padding:8px; border:1px solid #e2c991; border-radius:12px; background:#fff9e9; color:#553719; text-align:right; }
+.seed-picker-card .list-card-art { width:42px; height:42px; }
+.seed-picker-card .list-card-art .art-svg { width:100%; height:100%; }
+.seed-picker-card .list-card-main { min-width:0; }
+.seed-picker-card .list-card-title { font-weight:900; }
+.seed-picker-card .list-card-sub { font-size:11px; }
+.seed-picker-arrow { margin-inline-start:auto; font-size:11px; font-weight:900; color:#398c35; }
+@media(max-width:420px) {
+  .mobile-hud { left:6px; right:6px; gap:4px; padding:5px 6px; }
+  .mobile-hud .hud-player { min-width:72px; }
+  .mobile-hud .coin-pill,.mobile-hud .gem-pill { padding:4px 6px; font-size:11px; }
+  .menu-toggle { width:35px; height:35px; }
+  .mobile-tool-stack { right:8px; bottom:calc(env(safe-area-inset-bottom) + 12px); }
+  .mobile-tool-stack button { width:39px; min-width:39px; height:39px; }
+  .seed-picker-grid { grid-template-columns:1fr; }
+}
+
+
+/* Fullscreen landscape toggle and compact controls */
+#farm-fullscreen-toggle {
+  font-size:21px;
+  font-weight:900;
+  background:linear-gradient(#d9f4ff,#8fc8e8);
+  color:#24506a;
+  border-color:#77aeca;
+}
+.mobile-tool-stack button { position:relative; z-index:2; pointer-events:auto; }
+.mobile-hud,.game-menu,.menu-toggle { pointer-events:auto; }
+#farm-viewport { z-index:1; }
+.mobile-tool-stack { z-index:80; }
+.mobile-hud { z-index:90; }
+.mobile-farm-app:fullscreen { width:100vw; height:100vh; }
+.mobile-farm-app:fullscreen .farm-camera-shell { height:100vh; }
+@media (orientation:landscape) and (max-height:520px) {
+  .mobile-hud { top:5px; min-height:40px; padding:3px 7px; }
+  .mobile-tool-stack { right:8px; bottom:8px; gap:4px; padding:5px; }
+  .mobile-tool-stack button { width:36px; min-width:36px; height:36px; }
+  .mobile-hud .hud-player { min-width:70px; }
+}
+
+
+/* Real grass rim: larger green diamond with a smaller soil diamond inset */
+.plot-tile {
+  clip-path:none!important;
+  overflow:visible!important;
+  background:transparent!important;
+  filter:none!important;
+  isolation:isolate;
+}
+.plot-tile::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:
+    radial-gradient(ellipse at 14% 48%,#b4e47a 0 1.7px,transparent 2.2px),
+    radial-gradient(ellipse at 85% 50%,#a5dc69 0 1.8px,transparent 2.3px),
+    radial-gradient(ellipse at 50% 7%,#9bd65e 0 1.6px,transparent 2.2px),
+    radial-gradient(ellipse at 50% 93%,#8acb55 0 1.6px,transparent 2.2px),
+    linear-gradient(145deg,#8fce5e,#5ca642);
+}
+.plot-tile::after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(145deg,#9c6b3b,#704322);
+}
+.plot-tile.plowed::after {
+  background:repeating-linear-gradient(145deg,#8a5a32 0 5px,#704322 5px 8px);
+}
+.plot-tile.growing::after,.plot-tile.ready::after {
+  background:linear-gradient(145deg,#9a6a3b,#704321);
+}
+.plot-tile > * { position:relative; z-index:2; }
+
+
+/* Soil placement preview: grass rim, brown tilled centre, floating confirm bubble. */
+.placement-ghost.plow {
+  overflow:visible; clip-path:none; border:0; border-radius:0;
+  background:transparent; filter:none;
+}
+.placement-ghost.plow::before {
+  content:""; position:absolute; z-index:0; inset:-2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(145deg,#8fce5e,#5ca642);
+}
+.placement-ghost.plow::after {
+  content:""; position:absolute; z-index:1; inset:2px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:repeating-linear-gradient(145deg,#8a5a32 0 5px,#704322 5px 8px);
+}
+.placement-ghost.plow.invalid::before { background:linear-gradient(145deg,#e36d5e,#b92f2f); }
+.placement-ghost.plow .placement-confirm {
+  position:absolute; z-index:3; pointer-events:auto;
+  left:50%; right:auto; top:-34px; transform:translateX(-50%);
+  width:30px; height:30px; padding:0; border:2px solid #fff; border-radius:50%;
+  color:#fff; background:#249c37; font:900 18px/1 Arial,sans-serif;
+  box-shadow:0 2px 7px rgba(0,0,0,.38);
+}
+.placement-ghost.plow.invalid .placement-confirm { background:#999; opacity:.72; }
+.placement-ghost.plow .ghost-check-label { display:none!important; }
+
+/* Farm animals: 2x2 tile footprint in the farm world. */
+.farm-animal-object { position:absolute; z-index:7; width:112px; height:100px; padding:8px; border:0; background:transparent; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 3px 3px rgba(20,50,15,.3)); touch-action:manipulation; }
+.farm-animal-object svg { width:100%; height:100%; overflow:visible; }
+.farm-animal-object.ready { filter:drop-shadow(0 0 7px rgba(255,220,65,.9)); }
+
+
+/* Long-press move affordance: a visible ring fills while the player holds an item. */
+.hold-move-ring {
+  position:absolute; z-index:30; inset:-7px; pointer-events:none;
+  border:3px solid transparent; border-top-color:#fff; border-right-color:#fff;
+  border-radius:50%; filter:drop-shadow(0 1px 3px rgba(0,0,0,.65));
+  animation:hold-move-spin 0.55s linear forwards;
+}
+@keyframes hold-move-spin { to { transform:rotate(720deg); } }
+
+
+/* Preview footprint mirrors the real farm occupancy: animals use two tiles. */
+.placement-ghost.animal,.placement-ghost.move.animal {
+  width:112px; height:64px; border:2px dashed rgba(255,255,255,.95);
+  clip-path:none; border-radius:12px; background:rgba(255,255,255,.28);
+}
+.placement-ghost.animal svg,.placement-ghost.move.animal svg { width:100%; height:100%; }
+.placement-ghost.move.tree { width:56px; height:64px; border:0; clip-path:none; background:rgba(255,255,255,.2); }
+.placement-ghost.move.tree svg { width:64px; height:64px; }
+.placement-ghost.move.plot { width:56px; height:32px; }
+
+
+/* ===== Ghost Layer, Cloud Harvest Bubble, and Smooth Move Controls ===== */
+.ghost-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9000;
+}
+.placement-ghost.move {
+  overflow: visible;
+  z-index: 9010;
+}
+.placement-ghost .placement-cancel {
+  position: absolute;
+  pointer-events: auto;
+  left: 50%;
+  top: -34px;
+  transform: translateX(20px);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #b83b32;
+  color: #fff;
+  font: 900 16px/1 Arial, sans-serif;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .35);
+}
+.placement-ghost.move .placement-confirm {
+  position: absolute;
+  pointer-events: auto;
+  left: 50%;
+  right: auto;
+  top: -34px;
+  transform: translateX(-18px);
+}
+
+/* Family-Farm style cloud harvest bubble with basket */
+.harvest-cloud-bubble {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  transform: translateX(-50%);
+  z-index: 25;
+  width: 38px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #d4a64a;
+  border-radius: 18px;
+  background: radial-gradient(circle at 30% 30%, #ffffff 0%, #f5fbff 70%, #e4f2fb 100%);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, .28),
+    -6px 2px 0 -2px #fff,
+    6px 2px 0 -2px #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  animation: harvestCloudFloat 1.5s ease-in-out infinite;
+}
+.harvest-cloud-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid #d4a64a;
+}
+@keyframes harvestCloudFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-4px); }
+}
+
+.harvest-basket-cursor {
+  position: absolute;
+  z-index: 9050;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .38));
+  transform: rotate(-10deg) scale(1.1);
+}
+
+
+/* ===== Semi-transparent White Floating Action & Drag Boxes (Family Farm Style) ===== */
+.floating-action-box {
+  position: absolute;
+  left: 50%;
+  top: -46px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+  z-index: 9020;
+}
+.floating-action-box::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.9);
+}
+.placement-ghost .floating-action-box .placement-confirm,
+.placement-ghost .floating-action-box .placement-cancel {
+  position: static;
+  transform: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font: 900 17px/1 Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.placement-ghost .floating-action-box .placement-confirm {
+  background: #249c37;
+}
+.placement-ghost.invalid .floating-action-box .placement-confirm {
+  background: #9a9a9a;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.placement-ghost .floating-action-box .placement-cancel {
+  background: #c93b32;
+}
+
+.floating-drag-box {
+  position: absolute;
+  z-index: 9060;
+  width: 56px;
+  height: 56px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.98);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.floating-drag-box:active {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+.floating-drag-box .drag-box-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  line-height: 1;
+  pointer-events: none;
+}
+.floating-drag-box .drag-box-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.floating-drag-box .drag-box-close {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #c93b32;
+  color: #fff;
+  font: 900 13px/1 Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.floating-drag-box.is-dragging { pointer-events: none !important; }
+
+/* Larger single-checkmark white box for plowing */
+.floating-action-box.plow-box {
+  top: -58px;
+  padding: 7px 10px;
+  border-radius: 16px;
+}
+.placement-ghost .floating-action-box.plow-box .placement-confirm {
+  width: 38px;
+  height: 38px;
+  font-size: 22px;
+}
+
+
+/* ===== Classic Family Farm On-Farm Machines, Animal Bubbles, Shop Tabs & Floating Fert Bar ===== */
+.farm-machine-object {
+  position: absolute;
+  z-index: 7;
+  width: 112px;
+  height: 100px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 3px rgba(20, 50, 15, .3));
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.farm-machine-object svg { width: 100%; height: 100%; overflow: visible; }
+.farm-machine-object.ready { filter: drop-shadow(0 0 8px rgba(255, 220, 65, .95)); }
+
+.placement-ghost.machine,
+.placement-ghost.move.machine {
+  width: 112px;
+  height: 64px;
+  border: 2px dashed rgba(255, 255, 255, .95);
+  clip-path: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .28);
+}
+.placement-ghost.machine svg,
+.placement-ghost.move.machine svg { width: 100%; height: 100%; }
+
+.entity-bubble {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fffdf5;
+  border: 2px solid #59a83f;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 4;
+}
+.entity-bubble svg { width: 100%; height: 100%; }
+.entity-bubble.hungry { border-color: #e67e22; background: #fff7e6; }
+.entity-bubble.ready {
+  border-color: #f5b800;
+  background: #fffbe0;
+  animation: bubble-pulse 1.1s ease-in-out infinite alternate;
+}
+.entity-bubble.idle { border-color: #3f8ec9; background: #edf7ff; }
+@keyframes bubble-pulse {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.14); }
+}
+
+.entity-progress {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .45);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .65);
+  pointer-events: none;
+}
+.entity-progress::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: var(--entity-progress, 0%);
+  background: linear-gradient(90deg, #7be053, #f5cf38);
+  transition: width .35s linear;
+}
+
+.shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(70, 50, 20, .14);
+}
+.shop-tab {
+  border: 1.5px solid #c9b58d;
+  background: #fbf4e4;
+  color: #4f3616;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shop-tab.active {
+  background: linear-gradient(180deg, #62ba46, #3d8f29);
+  color: #fff;
+  border-color: #2f731f;
+}
+
+.floating-fert-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: rgba(255, 250, 236, .96);
+  border: 2px solid #8a6332;
+  border-radius: 14px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+}
+.floating-fert-bar[hidden] { display: none !important; }
+
+.ing-pill {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  margin-left: 4px;
+}
+.ing-pill.ok { background: #dff5d8; color: #266b1b; }
+.ing-pill.missing { background: #fde2de; color: #a12b1f; }
+
+
+/* ===== Shop Grid Layout, Small On-Farm Supplies & Live Timer Popover ===== */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.shop-grid-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: #fffaf0;
+  border: 1.5px solid #dcc9a3;
+  box-shadow: 0 2px 6px rgba(80, 55, 20, .08);
+  transition: transform .12s ease, border-color .12s ease;
+}
+button.shop-grid-card { cursor: pointer; font-family: inherit; }
+button.shop-grid-card:hover:not(:disabled) { transform: translateY(-2px); border-color: #5ea83f; }
+.shop-grid-card.locked { opacity: .62; }
+.sgc-art { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+.sgc-art svg { width: 100%; height: 100%; }
+.sgc-title { font-size: 13.5px; font-weight: 800; color: #3d280f; line-height: 1.25; }
+.sgc-meta { font-size: 11px; color: #6e5534; line-height: 1.3; min-height: 28px; }
+.sgc-qty { font-size: 11.5px; color: #2f731f; }
+.sgc-ings { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.sgc-action { margin-top: auto; width: 100%; }
+.sgc-action .btn { width: 100%; }
+.sgc-cta {
+  margin-top: auto;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #62ba46, #3d8f29);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.shop-grid-card.locked .sgc-cta { background: #b5aa98; }
+
+/* Compact On-Farm Supply (Soil Fertilizer / Tree Watering Can) */
+.farm-supply-object {
+  position: absolute;
+  width: 40px;
+  height: 44px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35));
+  transition: transform .12s ease;
+}
+.farm-supply-object:active { transform: scale(1.12); cursor: grabbing; }
+.farm-supply-object.empty { opacity: .55; }
+.farm-supply-object svg { width: 34px; height: 34px; overflow: visible; }
+.supply-qty-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #2f7d24;
+  color: #fff;
+  border: 1.5px solid #fff;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .4);
+  pointer-events: none;
+}
+.farm-supply-object.empty .supply-qty-badge { background: #a12b1f; }
+
+.placement-ghost.supply,
+.placement-ghost.move.supply {
+  width: 40px;
+  height: 44px;
+  border: 2px dashed rgba(255, 255, 255, .95);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.placement-ghost.supply svg,
+.placement-ghost.move.supply svg { width: 34px; height: 34px; }
+
+.floating-drag-box.supply-drag-box {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 252, 238, .92);
+  border: 2.5px solid #4ca635;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 9500;
+}
+.floating-drag-box.supply-drag-box svg { width: 34px; height: 34px; }
+
+/* Live Countdown Timer Popover above tapped Animal / Machine / Crop / Tree */
+.live-timer-popover {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  min-width: 126px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(34, 24, 12, .92);
+  color: #fff;
+  border: 1.5px solid #f5cf58;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .4);
+  z-index: 8800;
+  pointer-events: none;
+  text-align: center;
+}
+.live-timer-popover::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid #f5cf58;
+}
+.ltp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  margin-bottom: 4px;
+}
+.ltp-title { font-weight: 800; color: #fff8de; }
+.ltp-sec { font-weight: 900; color: #ffe066; direction: ltr; }
+.ltp-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .2);
+  overflow: hidden;
+}
+.ltp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6de052, #ffd43b);
+  transition: width .35s linear;
+}
+.ltp-pct {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #d9f5c6;
+}
+
+
+/* ===== Fixed Bottom Horizontal Classic Farm Toolbar (Larger, Clearer Buttons) ===== */
+.farm-camera-toolbar.mobile-tool-stack {
+  position: fixed !important;
+  left: 8px !important;
+  right: 8px !important;
+  bottom: 8px !important;
+  top: auto !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: calc(100vw - 16px) !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 18px !important;
+  background: rgba(54, 34, 15, .90) !important;
+  border: 2px solid #c99a4b !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .42) !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  z-index: 60 !important;
+}
+.farm-camera-toolbar.mobile-tool-stack button {
+  flex: 0 0 auto !important;
+  min-width: 58px !important;
+  height: 56px !important;
+  padding: 5px 8px !important;
+  border-radius: 13px !important;
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  background: linear-gradient(180deg, #fff9ea, #efe0bd) !important;
+  border: 2px solid #b88c46 !important;
+  color: #3d250d !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .24) !important;
+  cursor: pointer;
+}
+.farm-camera-toolbar.mobile-tool-stack button.active {
+  background: linear-gradient(180deg, #72cc52, #3f9628) !important;
+  border-color: #fff3b0 !important;
+  color: #fff !important;
+  transform: translateY(-2px);
+}
+.farm-camera-toolbar.mobile-tool-stack .tb-ico {
+  font-size: 22px;
+  line-height: 1;
+}
+.farm-camera-toolbar.mobile-tool-stack .tb-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.floating-fert-bar {
+  bottom: 84px !important;
+  z-index: 62 !important;
+}
+
+
+/* ===== Exact 1:1 Proportions & Tight Isometric Footprint Outlines for Moving/Placing ===== */
+.placement-ghost.animal,
+.placement-ghost.move.animal,
+.placement-ghost.machine,
+.placement-ghost.move.machine {
+  width: 112px !important;
+  height: 100px !important;
+  padding: 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.placement-ghost.animal svg,
+.placement-ghost.move.animal svg,
+.placement-ghost.machine svg,
+.placement-ghost.move.machine svg {
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible;
+  position: relative;
+  z-index: 2;
+}
+/* Tight isometric 2x2 diamond base hugging the actual footprint (green valid / red invalid) */
+.placement-ghost.animal::before,
+.placement-ghost.move.animal::before,
+.placement-ghost.machine::before,
+.placement-ghost.move.machine::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  width: 112px;
+  height: 64px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgba(114, 224, 72, .36);
+  z-index: 1;
+  pointer-events: none;
+}
+.placement-ghost.animal.invalid::before,
+.placement-ghost.move.animal.invalid::before,
+.placement-ghost.machine.invalid::before,
+.placement-ghost.move.machine.invalid::before {
+  background: rgba(235, 64, 52, .48);
+}
+
+.placement-ghost.tree,
+.placement-ghost.move.tree {
+  width: 56px !important;
+  height: 64px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+}
+.placement-ghost.tree svg,
+.placement-ghost.move.tree svg {
+  width: 56px !important;
+  height: 64px !important;
+  position: relative;
+  z-index: 2;
+}
+/* Tight isometric 1x1 diamond base at tree trunk */
+.placement-ghost.tree::before,
+.placement-ghost.move.tree::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 56px;
+  height: 32px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgba(114, 224, 72, .42);
+  z-index: 1;
+  pointer-events: none;
+}
+.placement-ghost.tree.invalid::before,
+.placement-ghost.move.tree.invalid::before {
+  background: rgba(235, 64, 52, .52);
+}
+
+.placement-ghost.supply,
+.placement-ghost.move.supply {
+  width: 40px !important;
+  height: 44px !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.placement-ghost.supply::before,
+.placement-ghost.move.supply::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  bottom: 0;
+  width: 36px;
+  height: 20px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgba(114, 224, 72, .45);
+  z-index: 1;
+  pointer-events: none;
+}
+.placement-ghost.supply.invalid::before,
+.placement-ghost.move.supply.invalid::before {
+  background: rgba(235, 64, 52, .55);
+}
+
+.tree-object svg { width: 56px !important; height: 64px !important; }
+
+.expand-btn.full-strip-expand {
+  min-width: 120px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+
+/* Ensure move confirmation box (✓ / ×) is always large, clear, and above the moved element */
+.placement-ghost .floating-action-box.move-box {
+  top: -54px;
+  padding: 6px 9px;
+  gap: 8px;
+}
+.placement-ghost .floating-action-box.move-box .placement-confirm,
+.placement-ghost .floating-action-box.move-box .placement-cancel {
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+}
+
+
+/* ===== Exact 1:1 Item Silhouette Ghost (No Oversized Outer Shape) ===== */
+.farm-animal-object,
+.farm-machine-object {
+  width: 112px !important;
+  height: 76px !important;
+  padding: 0 !important;
+}
+.placement-ghost.animal,
+.placement-ghost.move.animal,
+.placement-ghost.machine,
+.placement-ghost.move.machine {
+  width: 112px !important;
+  height: 76px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  filter: none !important;
+}
+.placement-ghost.animal::before,
+.placement-ghost.move.animal::before,
+.placement-ghost.machine::before,
+.placement-ghost.move.machine::before,
+.placement-ghost.tree::before,
+.placement-ghost.move.tree::before,
+.placement-ghost.supply::before,
+.placement-ghost.move.supply::before {
+  display: none !important;
+  content: none !important;
+}
+.placement-ghost.tree,
+.placement-ghost.move.tree {
+  width: 56px !important;
+  height: 64px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  filter: none !important;
+}
+.placement-ghost.supply,
+.placement-ghost.move.supply {
+  width: 40px !important;
+  height: 44px !important;
+  padding: 2px !important;
+  border: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  filter: none !important;
+}
+/* Tight outline hugging the exact silhouette of the SVG itself (green valid / red invalid) */
+.placement-ghost.animal.valid svg,
+.placement-ghost.machine.valid svg,
+.placement-ghost.tree.valid svg,
+.placement-ghost.supply.valid svg {
+  filter: drop-shadow(0 0 2px #29a838) drop-shadow(0 0 5px rgba(72, 224, 86, .9));
+}
+.placement-ghost.animal.invalid svg,
+.placement-ghost.machine.invalid svg,
+.placement-ghost.tree.invalid svg,
+.placement-ghost.supply.invalid svg {
+  filter: drop-shadow(0 0 2px #d92626) drop-shadow(0 0 6px rgba(240, 48, 48, .95)) saturate(.7) brightness(.95);
+}
+
+
+/* ===== Fix Soil Plot Move Ghost: unclip ✓/× confirm box and render crisp isometric soil diamond ===== */
+.placement-ghost.move.plot {
+  width: 56px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  filter: none !important;
+}
+.placement-ghost.move.plot::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -2px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(145deg, #8fce5e, #5ca642);
+  pointer-events: none;
+}
+.placement-ghost.move.plot::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 2px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: repeating-linear-gradient(145deg, #8a5a32 0 5px, #704322 5px 8px);
+  pointer-events: none;
+}
+.placement-ghost.move.plot.invalid::before {
+  background: linear-gradient(145deg, #e36d5e, #b92f2f);
+}
+
+
+/* Make parked placement/move ghosts directly grabbable while empty farm ground pans the camera */
+.placement-ghost.move,
+.placement-ghost.plow,
+.placement-ghost.tree,
+.placement-ghost.animal,
+.placement-ghost.machine,
+.placement-ghost.supply {
+  pointer-events: auto !important;
+  cursor: grab;
+  touch-action: none;
+}
+.placement-ghost.move:active,
+.placement-ghost.plow:active,
+.placement-ghost.tree:active,
+.placement-ghost.animal:active,
+.placement-ghost.machine:active,
+.placement-ghost.supply:active {
+  cursor: grabbing;
+}
+
+
+/* ===== Teardrop Pin Tool Shape for Seed, Harvest & Supply Drag Boxes ===== */
+.floating-drag-box,
+.floating-drag-box.supply-drag-box {
+  width: 58px !important;
+  height: 64px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 0 0 12px 0 !important;
+  overflow: visible !important;
+}
+.floating-drag-box::before,
+.floating-drag-box.supply-drag-box::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50% 50% 50% 3px;
+  transform: rotate(-45deg);
+  background: rgba(255, 253, 245, 0.94);
+  border: 2.5px solid #4ca635;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.30);
+  z-index: 0;
+  pointer-events: none;
+}
+.floating-drag-box.harvest-box::before {
+  border-color: #e6a119;
+  background: rgba(255, 251, 235, 0.95);
+}
+.floating-drag-box.seed-box::before {
+  border-color: #46a339;
+  background: rgba(246, 255, 242, 0.95);
+}
+.floating-drag-box.supply-drag-box::before {
+  border-color: #2f8dd9;
+  background: rgba(240, 250, 255, 0.95);
+}
+.floating-drag-box .drag-box-icon,
+.floating-drag-box.supply-drag-box svg {
+  position: relative;
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  font-size: 26px;
+}
+.floating-drag-box .drag-box-close {
+  z-index: 2;
+  top: -4px;
+  right: -2px;
+}
+
+
+/* Active glow on the selected on-farm fertilizer / watering can while clicking targets */
+.farm-supply-object.equipped {
+  transform: scale(1.22);
+  filter: drop-shadow(0 0 6px #ffe066) drop-shadow(0 0 10px rgba(72, 224, 86, .95));
+  z-index: 8600 !important;
+}
+
+
+/* ===== Fix Root Cause: remove .art-svg 56px max-width/max-height cap on placed & ghost farm objects ===== */
+.farm-animal-object > svg,
+.farm-machine-object > svg,
+.tree-object svg,
+.placement-ghost.animal svg,
+.placement-ghost.move.animal svg,
+.placement-ghost.machine svg,
+.placement-ghost.move.machine svg,
+.placement-ghost.tree svg,
+.placement-ghost.move.tree svg {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+
+/* ===== Classic Family Farm Golden-Yellow Hover Highlight & Tooltip (Mouse / Pointer) ===== */
+.plot-tile.hover-yellow-target {
+  z-index: 8400 !important;
+  filter: drop-shadow(0 0 4px #ffd926) drop-shadow(0 0 7px rgba(255, 196, 0, .92)) !important;
+}
+.plot-tile.hover-yellow-target::before {
+  inset: -4px !important;
+  background: linear-gradient(145deg, #fff05a, #ffb700) !important;
+}
+
+.tree-object.hover-yellow-target,
+.farm-animal-object.hover-yellow-target,
+.farm-machine-object.hover-yellow-target,
+.farm-supply-object.hover-yellow-target,
+.world-building.hover-yellow-target {
+  filter: drop-shadow(0 0 2px #ffe438) drop-shadow(0 0 5px #ffbf00) drop-shadow(0 0 9px rgba(255, 196, 0, .92)) !important;
+}
+.tree-object.hover-yellow-target svg,
+.farm-animal-object.hover-yellow-target svg,
+.farm-machine-object.hover-yellow-target svg,
+.farm-supply-object.hover-yellow-target svg {
+  filter: drop-shadow(0 0 1.8px #ffe94d) drop-shadow(0 0 4px #ffbe00) !important;
+}
+
+/* Classic Arabic floating hover caption above hovered item (just like Family Farm) */
+.farm-hover-tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(28, 19, 8, .82);
+  border: 1.5px solid #ffd836;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, .85);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+  pointer-events: none;
+  z-index: 9400;
+}
+.hover-tip-label {
+  line-height: 1.25;
+}
+.hover-tip-meter {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hover-tip-bar {
+  flex: 1;
+  min-width: 72px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .2);
+  border: 1px solid rgba(255, 216, 54, .65);
+  overflow: hidden;
+}
+.hover-tip-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #62d945, #a9f55b);
+  transition: width .25s linear;
+}
+.hover-tip-timer {
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffe875;
+  direction: ltr;
+}
+.farm-hover-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #ffd836;
+}
+
+
+/* ===== Classic Family Farm Green Action Loading Ghost & Progress Bar (Planting / Harvesting) ===== */
+.action-queue-tile {
+  position: absolute;
+  width: 56px;
+  height: 32px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgba(84, 214, 54, .46);
+  box-shadow: inset 0 0 0 2.5px rgba(170, 255, 110, .95);
+  filter: drop-shadow(0 0 4px rgba(72, 224, 58, .9));
+  pointer-events: none;
+  z-index: 8900;
+  animation: aq-pulse .65s ease-in-out infinite alternate;
+}
+.action-queue-tile.wide {
+  width: 112px;
+  height: 64px;
+}
+@keyframes aq-pulse {
+  from { opacity: .78; }
+  to { opacity: 1; }
+}
+
+.action-queue-bar {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  min-width: 84px;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: #1a5414;
+  border: 1.5px solid #96f266;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .42);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 9450;
+}
+.action-queue-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(180deg, #7be84b, #39a826);
+  transition: width 35ms linear;
+}
+.action-queue-text {
+  position: relative;
+  z-index: 1;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .85);
+}
+
+
+/* ===== Embedded Visual Input Trough (3 slots) & Output Harvest Tray (1..3 individual items) ===== */
+.farm-animal-object,
+.farm-machine-object {
+  overflow: visible !important;
+  cursor: pointer;
+}
+.entity-trough {
+  position: absolute;
+  bottom: -2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 9px;
+  pointer-events: auto !important;
+  cursor: pointer;
+  z-index: 25;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .35);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.entity-trough:hover {
+  transform: translateY(-1px) scale(1.06);
+  z-index: 35;
+}
+.entity-trough.trough-input {
+  right: -8px;
+  background: linear-gradient(180deg, #a6713c, #6e451d);
+  border: 1.6px solid #f4d69c;
+}
+.entity-trough.trough-input.full {
+  background: linear-gradient(180deg, #4da63c, #2f7521);
+  border-color: #d7ffba;
+}
+.entity-trough.trough-output {
+  left: -8px;
+  background: linear-gradient(180deg, rgba(122, 86, 46, .82), rgba(84, 56, 28, .88));
+  border: 1.5px dashed rgba(247, 224, 168, .85);
+}
+.entity-trough.trough-output.has-items {
+  background: linear-gradient(180deg, #fff6cc, #f6cf63);
+  border: 1.8px solid #d98200;
+  box-shadow: 0 0 8px rgba(255, 206, 46, .85), 0 2px 5px rgba(0, 0, 0, .35);
+}
+.trough-slots,
+.output-items-rack {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.trough-unit-slot {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.trough-unit-slot.empty {
+  background: rgba(24, 14, 5, .42);
+  border: 1px dashed rgba(255, 232, 184, .5);
+}
+.trough-unit-slot.filled {
+  background: rgba(255, 250, 230, .92);
+  border: 1px solid #d6a24b;
+}
+.output-item-slot {
+  position: relative;
+  width: 19px;
+  height: 19px;
+  padding: 1px;
+  margin: 0;
+  border: 1px solid #d48914;
+  border-radius: 5px;
+  background: #fffdf2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+  transition: transform .12s ease, background .12s ease;
+  animation: output-slot-pop .2s ease-out;
+}
+.output-item-slot:hover {
+  transform: scale(1.22) translateY(-2px);
+  background: #fff4b8;
+  z-index: 4;
+}
+@keyframes output-slot-pop {
+  from { transform: scale(.45); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.trough-empty-hint {
+  width: 16px;
+  height: 16px;
+  opacity: .38;
+  filter: grayscale(.5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.output-unit-icon,
+.input-unit-icon {
+  width: 100%;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.output-unit-icon svg,
+.input-unit-icon svg,
+.output-unit-img,
+.input-unit-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.entity-trough .trough-count {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  min-width: 18px;
+  height: 14px;
+  padding: 0 3.5px;
+  border-radius: 999px;
+  background: #2f5e1e;
+  color: #fff;
+  border: 1.3px solid #fff;
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 11px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .42);
+  pointer-events: none;
+}
+.entity-trough.trough-output .trough-count {
+  left: -5px;
+  right: auto;
+  background: #6b563a;
+}
+.entity-trough.trough-output.has-items .trough-count {
+  background: #d97800;
+}
+
+
+/* ===== Placeable Farm Decorations ===== */
+.farm-decor-object {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: visible !important;
+  filter: drop-shadow(0 3px 3px rgba(20, 50, 15, .3));
+}
+.farm-decor-object > svg,
+.placement-ghost.decor > svg,
+.placement-ghost.move.decor > svg {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: visible;
+}
+.farm-decor-object.hover-yellow-target {
+  filter: drop-shadow(0 0 2px #ffe438) drop-shadow(0 0 5px #ffbf00) drop-shadow(0 0 9px rgba(255, 196, 0, .92)) !important;
+}
+.placement-ghost.decor,
+.placement-ghost.move.decor {
+  width: 64px !important;
+  height: 64px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  clip-path: none !important;
+  overflow: visible !important;
+  filter: none !important;
+}
+.placement-ghost.decor::before,
+.placement-ghost.move.decor::before {
+  display: none !important;
+  content: none !important;
+}
+.fountain-jet {
+  animation: fountain-pulse 1.15s ease-in-out infinite alternate;
+  transform-origin: 32px 28px;
+}
+@keyframes fountain-pulse {
+  from { transform: scaleY(.92); opacity: .78; }
+  to { transform: scaleY(1.08); opacity: 1; }
+}
+
+
+/* ===== Interactive Living Animations (Machines, Animals, Crops) ===== */
+.mill-sails {
+  transform-box: view-box;
+  transform-origin: 56px 24px;
+}
+.mill-sails.idle {
+  animation: mill-spin 11s linear infinite;
+}
+.mill-sails.fast {
+  animation: mill-spin 1.6s linear infinite;
+}
+@keyframes mill-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.mill-flour-puff {
+  animation: flour-puff-rise 1.3s ease-out infinite;
+  opacity: 0;
+}
+.mill-flour-puff.puff-2 { animation-delay: .42s; }
+.mill-flour-puff.puff-3 { animation-delay: .84s; }
+@keyframes flour-puff-rise {
+  0% { transform: translate(0, 4px) scale(.6); opacity: 0; }
+  30% { opacity: .82; }
+  100% { transform: translate(8px, -16px) scale(1.45); opacity: 0; }
+}
+
+.cheese-body.working {
+  transform-origin: 56px 46px;
+  animation: cheese-shake .36s ease-in-out infinite;
+}
+@keyframes cheese-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-1.8px) rotate(-1.2deg); }
+  75% { transform: translateX(1.8px) rotate(1.2deg); }
+}
+
+.bakery-fire {
+  transform-origin: 56px 54px;
+  animation: fire-flicker .45s ease-in-out infinite alternate;
+}
+@keyframes fire-flicker {
+  from { transform: scale(.92, .9); opacity: .86; }
+  to { transform: scale(1.08, 1.12); opacity: 1; }
+}
+.bakery-smoke {
+  animation: smoke-rise 1.7s ease-out infinite;
+  opacity: 0;
+}
+.bakery-smoke.smoke-2 { animation-delay: .85s; }
+@keyframes smoke-rise {
+  0% { transform: translate(0, 4px) scale(.7); opacity: 0; }
+  25% { opacity: .75; }
+  100% { transform: translate(5px, -18px) scale(1.5); opacity: 0; }
+}
+
+.juicer-bubble {
+  animation: jam-bubble 1.05s ease-out infinite;
+  opacity: 0;
+}
+.juicer-bubble.b2 { animation-delay: .35s; }
+.juicer-bubble.b3 { animation-delay: .7s; }
+@keyframes jam-bubble {
+  0% { transform: translateY(3px) scale(.55); opacity: 0; }
+  35% { opacity: .95; }
+  100% { transform: translateY(-13px) scale(1.15); opacity: 0; }
+}
+
+.loom-shuttle.working {
+  animation: loom-slide .9s ease-in-out infinite alternate;
+}
+@keyframes loom-slide {
+  from { transform: translateX(-11px); }
+  to { transform: translateX(11px); }
+}
+
+/* Gentle wind sway on crops */
+.crop-sway {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 88%;
+  animation: crop-breeze 3.2s ease-in-out infinite alternate;
+}
+.crop-sway.ready {
+  animation-duration: 2.3s;
+}
+@keyframes crop-breeze {
+  0% { transform: rotate(-2.8deg) skewX(-1.2deg); }
+  100% { transform: rotate(2.8deg) skewX(1.2deg); }
+}
+
+/* Living animal bobbing + natural eye blinking */
+.animal-body-bob {
+  transform-origin: 56px 50px;
+  animation: animal-breathe 2.6s ease-in-out infinite alternate;
+}
+@keyframes animal-breathe {
+  from { transform: translateY(0px) scaleY(1); }
+  to { transform: translateY(-2.2px) scaleY(1.025); }
+}
+.animal-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: animal-blink 4.2s ease-in-out infinite;
+}
+@keyframes animal-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(.12); }
+}
+.bee-orbiter {
+  animation: bee-buzz 1.8s ease-in-out infinite alternate;
+}
+@keyframes bee-buzz {
+  from { transform: translate(-2px, -2px); }
+  to { transform: translate(3px, 2px); }
+}
+
+
+/* ===== World Particle Bursts & Floating Reward Texts ===== */
+.fx-particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9500;
+  box-shadow: 0 0 4px rgba(0, 0, 0, .28);
+  animation: fx-burst .72s cubic-bezier(.18, .75, .36, 1) forwards;
+}
+@keyframes fx-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 1;
+  }
+  70% {
+    opacity: .95;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--fx-dx)), calc(-50% + var(--fx-dy) + 18px)) scale(.25);
+    opacity: 0;
+  }
+}
+
+.fx-float-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #fff59d;
+  text-shadow: 0 1.5px 0 #1b2e0c, 0 -1px 0 #1b2e0c, 1.5px 0 0 #1b2e0c, -1.5px 0 0 #1b2e0c, 0 3px 6px rgba(0, 0, 0, .55);
+  pointer-events: none;
+  z-index: 9550;
+  animation: fx-float-up 1.25s ease-out forwards;
+}
+@keyframes fx-float-up {
+  0% {
+    transform: translate(-50%, 0) scale(.85);
+    opacity: 0;
+  }
+  15% {
+    transform: translate(-50%, -10px) scale(1.06);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(-50%, -36px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -52px) scale(.96);
+    opacity: 0;
+  }
+}
+
+/* Barn Sell-All Summary Bar */
+.barn-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+
+/* ===== 1x / 4x / 9x / 16x Area Size Selector Bar (Plow, Seed & Harvest Only) ===== */
+.area-size-bar {
+  position: absolute;
+  z-index: 84;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(84, 52, 24, .9);
+  border: 1.5px solid rgba(255, 229, 168, .85);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+.area-size-bar[hidden] {
+  display: none !important;
+}
+.area-size-bar button[data-area-side] {
+  min-width: 44px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid #e5c078;
+  background: linear-gradient(180deg, #fff5cd, #e5b74e);
+  color: #573614;
+  font: 900 13px/1 inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .12s ease, background .15s ease, box-shadow .15s ease;
+}
+.area-size-bar button[data-area-side]:hover {
+  transform: translateY(-1px);
+}
+.area-size-bar button[data-area-side].active {
+  background: linear-gradient(180deg, #a7f375, #47a630);
+  border-color: #ffffff;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+  box-shadow: 0 0 8px rgba(130, 245, 92, .75);
+}
+
+
+/* ===== Frameless Floating Plant Cursor (Centered on Mouse, No Bubble/Background) ===== */
+.seed-cursor-icon {
+  position: fixed;
+  z-index: 9999;
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  pointer-events: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .38));
+}
+.seed-cursor-icon svg {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  max-height: none !important;
+  pointer-events: none;
+}
+
+
+/* ===== Multi-Tile Plow Preview (Green Valid / Red Occupied) & Yellow Multi-Hover Ghost ===== */
+.multi-plow-ghost,
+.multi-hover-ghost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8850;
+}
+.multi-plow-tile {
+  position: absolute;
+  width: 56px;
+  height: 32px;
+  pointer-events: none;
+}
+.multi-plow-tile::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(145deg, #62e354, #289e26);
+  opacity: .88;
+}
+.multi-plow-tile::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: repeating-linear-gradient(145deg, rgba(138, 90, 50, .82) 0 5px, rgba(112, 67, 34, .82) 5px 8px);
+}
+.multi-plow-tile.invalid::before {
+  background: linear-gradient(145deg, #ff5e57, #c92222);
+  opacity: .9;
+}
+.multi-plow-tile.invalid::after {
+  background: rgba(220, 38, 38, .48);
+}
+
+/* Touch multi-tile plow parked preview: hide base single-tile ::before/::after so sub-tiles render cleanly */
+.placement-ghost.plow.multi-plow-preview::before,
+.placement-ghost.plow.multi-plow-preview::after {
+  display: none !important;
+  content: none !important;
+}
+
+.multi-hover-tile {
+  position: absolute;
+  width: 56px;
+  height: 32px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgba(255, 224, 64, .34);
+  box-shadow: inset 0 0 0 2px rgba(255, 214, 24, .95);
+  filter: drop-shadow(0 0 4px rgba(255, 198, 0, .85));
+  pointer-events: none;
+}
+
+
+/* ===== Separated Interactive Ghosts (Yellow Hover + Green Loading) on Animal & Machine Parts ===== */
+.entity-trough.hover-yellow-part {
+  transform: translateY(-2px) scale(1.1) !important;
+  z-index: 48 !important;
+  border-color: #ffe94d !important;
+  box-shadow: 0 0 0 2px #ffd82b, 0 0 11px rgba(255, 212, 0, .96), 0 3px 8px rgba(0, 0, 0, .38) !important;
+}
+.entity-trough.trough-output.hover-yellow-part .output-item-slot {
+  border-color: #ffca00 !important;
+  background: #fff9c4 !important;
+  box-shadow: 0 0 6px rgba(255, 214, 0, .95) !important;
+}
+
+.entity-trough.is-loading-green,
+.output-item-slot.is-loading-green {
+  border-color: #96ff6b !important;
+  background: linear-gradient(180deg, #8df556, #32a824) !important;
+  box-shadow: 0 0 0 2px #b6ff94, 0 0 12px rgba(84, 232, 62, .98) !important;
+  animation: part-green-pulse .55s ease-in-out infinite alternate;
+}
+@keyframes part-green-pulse {
+  from { filter: brightness(1); transform: scale(1.04); }
+  to { filter: brightness(1.18); transform: scale(1.12); }
+}
+
+.action-queue-part {
+  position: absolute;
+  border-radius: 10px;
+  background: rgba(78, 224, 52, .38);
+  border: 2px solid rgba(176, 255, 118, .96);
+  box-shadow: 0 0 10px rgba(72, 224, 58, .9);
+  pointer-events: none;
+  z-index: 8920;
+  animation: aq-pulse .55s ease-in-out infinite alternate;
+}
+.action-queue-part.unit {
+  border-radius: 7px;
+  background: rgba(84, 235, 58, .48);
+}
+
+/* Classic multi-line Arabic barn stock details inside hover tooltip */
+.farm-hover-tooltip {
+  text-align: center;
+  min-width: 118px;
+}
+.hover-tip-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #f3f4f6;
+  line-height: 1.3;
+}
+.hover-tip-sub strong {
+  color: #fde047;
+  font-weight: 900;
+}
+
+
+/* ===== Upgraded Multi-Layered Chicken Coop (قن الدجاج) & 3 Animation States (idle / eat / happy) ===== */
+.entity-custom-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.farm-animal-object[data-animal-type="chicken"] .entity-trough.trough-input {
+  background: linear-gradient(180deg, #b87836, #7a4818);
+  border: 1.8px solid #f7d894;
+  border-radius: 7px;
+}
+.farm-animal-object[data-animal-type="chicken"] .entity-trough.trough-output {
+  background: linear-gradient(180deg, #e0ac58, #9c6a24);
+  border: 1.8px solid #f5dfa2;
+  border-radius: 999px;
+  padding: 2px 6px;
+}
+.farm-animal-object[data-animal-type="chicken"] .entity-trough.trough-output.has-items {
+  background: linear-gradient(180deg, #f3c46b, #b87b29);
+  border-color: #ffe28a;
+}
+.farm-animal-object[data-animal-type="chicken"] .output-item-slot {
+  border-radius: 50%;
+}
+
+/* Chicken Coop Animation 1: idle (calm breathing & gentle sway) */
+.chicken-coop-svg.coop-state-idle .coop-hen-anim {
+  animation: coop-hen-idle 2.4s ease-in-out infinite alternate;
+}
+.chicken-coop-svg .hen-2 .coop-hen-anim { animation-delay: .35s; }
+.chicken-coop-svg .hen-3 .coop-hen-anim { animation-delay: .72s; }
+.chicken-coop-svg .hen-4 .coop-hen-anim { animation-delay: 1.05s; }
+.chicken-coop-svg .hen-5 .coop-hen-anim { animation-delay: 1.4s; }
+@keyframes coop-hen-idle {
+  0% { transform: translateY(0px); }
+  100% { transform: translateY(-1.6px); }
+}
+
+/* Chicken Coop Animation 2: eat (pecking down toward corn while producing!) */
+.chicken-coop-svg.coop-state-eat .coop-hen-head {
+  transform-box: fill-box;
+  transform-origin: 20% 80%;
+  animation: coop-hen-peck .85s ease-in-out infinite;
+}
+.chicken-coop-svg.coop-state-eat .hen-2 .coop-hen-head { animation-delay: .18s; }
+.chicken-coop-svg.coop-state-eat .hen-3 .coop-hen-head { animation-delay: .36s; }
+.chicken-coop-svg.coop-state-eat .hen-4 .coop-hen-head { animation-delay: .54s; }
+.chicken-coop-svg.coop-state-eat .hen-5 .coop-hen-head { animation-delay: .72s; }
+@keyframes coop-hen-peck {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  45% { transform: rotate(28deg) translateY(2.6px); }
+  62% { transform: rotate(10deg) translateY(.8px); }
+}
+
+/* Chicken Coop Animation 3: happy (joyful hop + wing flutter when ready or fed/collected!) */
+.chicken-coop-svg.coop-state-happy .coop-hen-anim,
+.farm-animal-object.is-happy .coop-hen-anim {
+  animation: coop-hen-happy .7s ease-in-out infinite;
+}
+.chicken-coop-svg.coop-state-happy .coop-hen-wing,
+.farm-animal-object.is-happy .coop-hen-wing {
+  transform-box: fill-box;
+  transform-origin: 50% 20%;
+  animation: coop-wing-flap .32s ease-in-out infinite alternate;
+}
+.farm-animal-object.is-happy .animal-body-bob {
+  animation: coop-hen-happy .55s ease-in-out infinite;
+}
+@keyframes coop-hen-happy {
+  0%, 100% { transform: translateY(0px); }
+  45% { transform: translateY(-4.5px); }
+}
+@keyframes coop-wing-flap {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(22deg); }
+}
+
+@media (max-width: 680px) {
+  .area-size-bar {
+    bottom: calc(env(safe-area-inset-bottom) + 74px);
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .area-size-bar button[data-area-side] {
+    min-width: 38px;
+    height: 27px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+
+
+/* ===== Per-Button Compact Area Popover Bubbles (1x / 4x / 9x / 16x for Interact & Plow) ===== */
+.farm-camera-toolbar.mobile-tool-stack {
+  overflow: visible !important;
+}
+.tool-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+.tool-size-badge {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  min-width: 20px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #2f9e2b;
+  color: #ffffff;
+  border: 1.5px solid #ffffff;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 13px;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .4);
+  pointer-events: none;
+  z-index: 5;
+}
+.tool-area-popover {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px) scale(.94);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 5px;
+  border-radius: 999px;
+  background: rgba(54, 34, 15, .95);
+  border: 1.5px solid #f0cb78;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .38);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 120;
+  transition: opacity .14s ease, transform .14s ease, visibility .14s ease;
+}
+/* Invisible hover bridge so moving mouse from button up into the small bubble never closes it */
+.tool-area-popover::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -10px;
+  height: 12px;
+}
+.tool-area-popover::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #f0cb78;
+}
+.tool-btn-wrap:hover .tool-area-popover,
+.tool-btn-wrap.popover-open .tool-area-popover {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+.farm-camera-toolbar.mobile-tool-stack .tool-area-popover button[data-area-side] {
+  min-width: 28px !important;
+  width: auto !important;
+  height: 23px !important;
+  padding: 0 6px !important;
+  border-radius: 999px !important;
+  border: 1.2px solid #e5c078 !important;
+  background: linear-gradient(180deg, #fff6d1, #e5b74e) !important;
+  color: #563412 !important;
+  font: 900 11px/1 inherit !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: row !important;
+  gap: 0 !important;
+  cursor: pointer;
+}
+.farm-camera-toolbar.mobile-tool-stack .tool-area-popover button[data-area-side]:hover {
+  filter: brightness(1.08);
+}
+.farm-camera-toolbar.mobile-tool-stack .tool-area-popover button[data-area-side].active {
+  background: linear-gradient(180deg, #a7f375, #47a630) !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+  box-shadow: 0 0 6px rgba(130, 245, 92, .75);
+}
+
+
+/* ===== Frameless Small Harvest Basket Cursor (Mouse 1s Hover — Same Feel as Plant Cursor) ===== */
+.harvest-cursor-icon {
+  position: fixed;
+  z-index: 9999;
+  width: 38px;
+  height: 38px;
+  transform: translate(-50%, -50%);
+  pointer-events: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .42));
+  animation: basket-pop-in .16s ease-out;
+}
+.harvest-cursor-icon svg {
+  width: 100%;
+  height: 100%;
+  max-width: none !important;
+  max-height: none !important;
+  pointer-events: none;
+}
+@keyframes basket-pop-in {
+  from { transform: translate(-50%, -50%) scale(.6); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+
+/* ===== 3rd Interactive Region on Multi-Recipe Machines (Recipe Selector with Own Yellow Ghost) ===== */
+.entity-trough.trough-recipe {
+  top: -8px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 2px 5px;
+  gap: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff7d6, #e6b54c);
+  border: 1.6px solid #8a561a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .34);
+  z-index: 30;
+}
+.entity-trough.trough-recipe:hover {
+  transform: translateX(-50%) translateY(-1px) scale(1.08);
+}
+.entity-trough.trough-recipe.hover-yellow-part {
+  transform: translateX(-50%) translateY(-2px) scale(1.14) !important;
+  border-color: #ffe94d !important;
+  box-shadow: 0 0 0 2px #ffd82b, 0 0 11px rgba(255, 212, 0, .96), 0 3px 8px rgba(0, 0, 0, .38) !important;
+}
+.recipe-choice-icon {
+  width: 17px;
+  height: 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.recipe-swap-tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  color: #5c360c;
+  line-height: 1;
+  pointer-events: none;
+}
+.selected-recipe-card {
+  border: 2px solid #e6a817 !important;
+  background: linear-gradient(180deg, #fffdf0, #fff4cc) !important;
+  box-shadow: 0 0 0 2px rgba(255, 216, 54, .35);
+}
+
+
+/* ===== Auto-Operate (⚡ OP) Top HUD Pill, Tool Button & Active Entity Badge ===== */
+.mobile-hud .auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e0f7ff, #9be2ff);
+  border: 1.5px solid #2b92c9;
+  color: #0f4566;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+}
+.auto-op-badge {
+  position: absolute;
+  top: -6px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #fef08a;
+  border: 1.5px solid #ffffff;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 8px rgba(56, 189, 248, .9), 0 2px 4px rgba(0, 0, 0, .35);
+  pointer-events: none;
+  z-index: 36;
+  animation: auto-bolt-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes auto-bolt-pulse {
+  from { transform: scale(.94); box-shadow: 0 0 6px rgba(56, 189, 248, .75); }
+  to { transform: scale(1.08); box-shadow: 0 0 12px rgba(56, 189, 248, 1); }
+}
+.farm-animal-object.auto-active,
+.farm-machine-object.auto-active {
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, .75)) drop-shadow(0 3px 3px rgba(20, 50, 15, .3));
+}
+.farm-camera-toolbar.mobile-tool-stack button[data-tool="auto"].active {
+  background: linear-gradient(180deg, #7dd3fc, #0284c7) !important;
+  color: #ffffff !important;
+  outline: 2px solid #fef08a !important;
+}
+@media (max-width: 680px) {
+  .farm-camera-toolbar.mobile-tool-stack {
+    gap: 4px !important;
+    padding: 5px 6px !important;
+    flex-wrap: wrap !important;
+  }
+  .farm-camera-toolbar.mobile-tool-stack button {
+    min-width: 44px !important;
+    height: 44px !important;
+    padding: 3px 4px !important;
+  }
+  .mobile-hud .auto-pill {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+
+
+/* ===== User-Designed Transparent Crop & Growth-Stage PNG Sprites + Exact Isometric Soil Tile ===== */
+.art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Hand-drawn isometric furrowed soil tile (100% fitted to 56x32 diamond footprint) */
+.plot-tile.plowed::before,
+.plot-tile.growing::before,
+.plot-tile.ready::before {
+  background: transparent !important;
+}
+.plot-tile.plowed::after,
+.plot-tile.growing::after,
+.plot-tile.ready::after {
+  inset: -1px !important;
+  clip-path: none !important;
+  background: url('../assets/crops/soil_tile.png') center / 100% 100% no-repeat !important;
+  filter: drop-shadow(0 2px 2px rgba(28, 52, 14, .28));
+}
+.plot-tile.hover-yellow-target::before {
+  inset: -3px !important;
+  background: linear-gradient(145deg, #fff05a, #ffb700) !important;
+}
+.placement-ghost.plow::after,
+.placement-ghost.move.plot::after,
+.multi-plow-tile::after {
+  inset: 0 !important;
+  clip-path: none !important;
+  background: url('../assets/crops/soil_tile.png') center / 100% 100% no-repeat !important;
+  opacity: .88;
+}
+.multi-plow-tile.invalid::after {
+  background: url('../assets/crops/soil_tile.png') center / 100% 100% no-repeat !important;
+  filter: sepia(1) hue-rotate(-50deg) saturate(4) brightness(.9);
+  opacity: .82;
+}
+
+/* Exact crop sizing strictly centered & rooted inside the 56x32 isometric soil tile (100% still — zero animation!) */
+.plot-tile .plot-art {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: visible !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none;
+}
+.plot-tile .crop-sway,
+.crop-sway,
+.crop-sway.ready,
+.plot-tile.ready .plot-art .art-svg,
+.plot-tile .plot-art .art-svg,
+.plot-tile .crop-sprite-img {
+  animation: none !important;
+}
+.plot-tile .crop-sway,
+.crop-sway,
+.crop-sway.ready {
+  width: auto !important;
+  height: auto !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: none !important;
+}
+.plot-tile .crop-sprite-img {
+  width: 36px !important;
+  height: 36px !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  object-position: center bottom;
+  transform: translateY(-10px) !important;
+  filter: none;
+  pointer-events: none;
+}
+.plot-tile .crop-sprite-img.stage-img-sm {
+  width: 24px !important;
+  height: 24px !important;
+  transform: translateY(-5px) !important;
+}
+.plot-tile .crop-sprite-img.stage-img-md {
+  width: 29px !important;
+  height: 29px !important;
+  transform: translateY(-7px) !important;
+}
+.plot-tile .mini-progress {
+  bottom: 3px !important;
+  z-index: 6 !important;
+}
+.seed-cursor-icon img.art-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+}
+.output-unit-icon img.art-img,
+.input-unit-icon img.art-img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain;
+}
+
+
+/* ===== User-Designed Multi-Layered Transparent Animal Pens (Cow, Chicken, Sheep, Bee) ===== */
+.animal-pen-layered {
+  position: relative;
+  width: 112px;
+  height: 76px;
+  pointer-events: none;
+  overflow: visible;
+}
+.animal-pen-layered .pen-bg-img {
+  position: absolute;
+  left: -4px;
+  top: 2px;
+  width: 120px;
+  height: 74px;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.pen-creatures-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.pen-creature {
+  position: absolute;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(32, 20, 8, .35));
+}
+.pen-creature.flip-x {
+  transform: scaleX(-1);
+}
+
+/* Cow inside wooden pen */
+.pen-creature.cow-main {
+  left: 33px;
+  top: 15px;
+  width: 48px;
+  height: 40px;
+  animation: animal-png-breathe 2.6s ease-in-out infinite alternate;
+}
+
+/* 3 Hens inside chicken coop */
+.pen-creature.hen-p1 {
+  left: 44px;
+  top: 18px;
+  width: 24px;
+  height: 28px;
+  animation: animal-png-breathe 2.2s ease-in-out infinite alternate;
+}
+.pen-creature.hen-p2 {
+  left: 26px;
+  top: 29px;
+  width: 25px;
+  height: 28px;
+  animation: animal-png-breathe-flip 2.4s ease-in-out .4s infinite alternate;
+}
+.pen-creature.hen-p3 {
+  left: 62px;
+  top: 28px;
+  width: 25px;
+  height: 28px;
+  animation: animal-png-breathe 2.1s ease-in-out .8s infinite alternate;
+}
+.pen-state-happy .pen-creature.hen-p1,
+.pen-state-happy .pen-creature.hen-p3,
+.farm-animal-object.is-happy .pen-creature.hen-p1,
+.farm-animal-object.is-happy .pen-creature.hen-p3 {
+  width: 30px;
+  height: 30px;
+  animation: animal-png-hop .65s ease-in-out infinite;
+}
+.pen-state-happy .pen-creature.hen-p2 {
+  width: 28px;
+  height: 26px;
+  animation: none;
+}
+
+/* 2 Fluffy sheep inside meadow pen */
+.pen-creature.sheep-p1 {
+  left: 24px;
+  top: 20px;
+  width: 38px;
+  height: 34px;
+  animation: animal-png-breathe 2.5s ease-in-out infinite alternate;
+}
+.pen-creature.sheep-p2 {
+  left: 55px;
+  top: 25px;
+  width: 36px;
+  height: 33px;
+  animation: animal-png-breathe-flip 2.7s ease-in-out .5s infinite alternate;
+}
+
+/* 3 Animated bees buzzing around beehive garden */
+.pen-creature.bee-p1 {
+  left: 22px;
+  top: 12px;
+  width: 22px;
+  height: 22px;
+  animation: bee-png-hover 1.7s ease-in-out infinite alternate;
+}
+.pen-creature.bee-p2 {
+  left: 72px;
+  top: 14px;
+  width: 20px;
+  height: 20px;
+  animation: bee-png-hover-flip 1.9s ease-in-out .4s infinite alternate;
+}
+.pen-creature.bee-p3 {
+  left: 44px;
+  top: 32px;
+  width: 22px;
+  height: 22px;
+  animation: bee-png-hover 1.6s ease-in-out .8s infinite alternate;
+}
+
+/* Eating / Happy animations on PNG creatures */
+.pen-state-eat .pen-creature.cow-main,
+.pen-state-eat .pen-creature.sheep-p1,
+.pen-state-eat .pen-creature.hen-p1,
+.pen-state-eat .pen-creature.hen-p3 {
+  animation: animal-png-eat 1.1s ease-in-out infinite;
+}
+.pen-state-eat .pen-creature.sheep-p2,
+.pen-state-eat .pen-creature.hen-p2 {
+  animation: animal-png-eat-flip 1.2s ease-in-out .35s infinite;
+}
+.farm-animal-object.is-happy .pen-creature.cow-main,
+.farm-animal-object.is-happy .pen-creature.sheep-p1 {
+  animation: animal-png-hop .55s ease-in-out infinite;
+}
+
+@keyframes animal-png-breathe {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.8px); }
+}
+@keyframes animal-png-breathe-flip {
+  from { transform: scaleX(-1) translateY(0); }
+  to { transform: scaleX(-1) translateY(-1.8px); }
+}
+@keyframes animal-png-eat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(1.8px) rotate(4deg); }
+}
+@keyframes animal-png-eat-flip {
+  0%, 100% { transform: scaleX(-1) translateY(0) rotate(0deg); }
+  45% { transform: scaleX(-1) translateY(1.8px) rotate(4deg); }
+}
+@keyframes animal-png-hop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-4px); }
+}
+@keyframes bee-png-hover {
+  from { transform: translate(-2px, -2px); }
+  to { transform: translate(3px, 2px); }
+}
+@keyframes bee-png-hover-flip {
+  from { transform: scaleX(-1) translate(-2px, -2px); }
+  to { transform: scaleX(-1) translate(3px, 2px); }
+}
+
+/* Placement & Move Ghost valid/invalid glow on PNG layered pens */
+.placement-ghost.animal.valid .animal-pen-layered,
+.placement-ghost.move.animal.valid .animal-pen-layered {
+  filter: drop-shadow(0 0 2px #29a838) drop-shadow(0 0 6px rgba(72, 224, 86, .95));
+}
+.placement-ghost.animal.invalid .animal-pen-layered,
+.placement-ghost.move.animal.invalid .animal-pen-layered {
+  filter: drop-shadow(0 0 2px #d92626) drop-shadow(0 0 6px rgba(240, 48, 48, .95)) saturate(.7) brightness(.95);
+}

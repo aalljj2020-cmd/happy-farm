@@ -17,7 +17,7 @@
 (function (HF) {
   'use strict';
 
-  const STORAGE_KEY = 'happy_farm_save_v1';
+  const STORAGE_KEY = 'happy_farm_save_v3';
   let memoryFallback = null;
 
   /**

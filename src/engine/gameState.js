@@ -97,55 +97,72 @@
     }
   }
 
+  function applyDevMode(state) {
+    if (!state || !HF.Data.GAME_CONFIG.DEV_MODE) return state;
+    const inf = HF.Data.GAME_CONFIG.DEV_INFINITE_AMOUNT || 999999999;
+    state.coins = inf;
+    state.gems = inf;
+    state.autoOps = inf;
+    state.fertilizers = state.fertilizers || {};
+    state.fertilizers.normal = Math.max(99, state.fertilizers.normal || 0);
+    state.fertilizers.super = Math.max(99, state.fertilizers.super || 0);
+    state.fertilizers.tree_normal = Math.max(99, state.fertilizers.tree_normal || 0);
+    state.fertilizers.tree_super = Math.max(99, state.fertilizers.tree_super || 0);
+    return state;
+  }
+
+  function createStartLand() {
+    const n = HF.Data.GAME_CONFIG.START_BLOCKS || 4;
+    const blocks = [];
+    for (let by = 0; by < n; by++) for (let bx = 0; bx < n; bx++) blocks.push(bx + ',' + by);
+    return { blocks };
+  }
+
   function createInitialState() {
     const {
-      TOTAL_PLOTS,
-      INITIAL_UNLOCKED_PLOTS,
       INITIAL_COINS,
       INITIAL_GEMS,
       SAVE_VERSION,
     } = HF.Data.GAME_CONFIG;
 
+    // The farm begins as one continuous empty grass surface.
+    // Individual plots are created only when the player chooses a position.
     const plots = [];
-    for (let i = 0; i < TOTAL_PLOTS; i++) {
-      const plot = createPlot(i, i < INITIAL_UNLOCKED_PLOTS);
-      if (i === 0 || i === 1) {
-        plot.status = 'ready';
-        plot.cropId = 'wheat';
-        plot.watered = true;
-        plot.issueChecked = true;
-        plot.progressSec = HF.Data.CROPS.wheat.growSeconds;
-      } else if (i === 2) {
-        // One growing plot with a mild weed to introduce classic farm care
-        plot.status = 'growing';
-        plot.cropId = 'wheat';
-        plot.watered = false;
-        plot.issue = 'weed';
-        plot.issueChecked = true;
-        plot.progressSec = 7;
-      } else if (i === 3) {
-        plot.status = 'plowed';
-      }
-      plots.push(plot);
-    }
+    const boardSize = HF.Data.GAME_CONFIG.BOARD_SIZE || 16;
+    const farmSize = HF.Data.GAME_CONFIG.INITIAL_FARM_SIZE || 16;
 
     const state = {
       version: SAVE_VERSION,
       farmName: 'مزرعتي السعيدة',
       coins: INITIAL_COINS,
       gems: INITIAL_GEMS,
+      autoOps: HF.Data.GAME_CONFIG.INITIAL_AUTO_OPS || 50,
       level: 1,
       xp: 0,
       plots,
+      farmSize,
+      boardSize,
+      land: createStartLand(),
+      origin: { x: HF.Data.GAME_CONFIG.ORIGIN_X, y: HF.Data.GAME_CONFIG.ORIGIN_Y },
       trees: [],
+      treeInventory: {},
       animals: [],
+      animalInventory: {},
+      machines: [],
+      machineInventory: {},
+      placedDecors: [],
+      decorInventory: {},
+      supplies: [],
       kitchenQueue: [],
       barn: {
+        clover: 2,
         wheat: 2,
       },
       fertilizers: {
-        normal: 2,
+        normal: 4,
         super: 1,
+        tree_normal: 4,
+        tree_super: 1,
       },
       decorations: {
         scarecrow: false,
@@ -176,9 +193,13 @@
         totalCoinsEarned: 0,
       },
       ui: {
-        activeTool: 'smart', // 'smart' | 'plow' | 'seed' | 'water' | 'fertilizer' | 'clean' | 'harvest'
-        selectedSeedId: 'wheat',
+        activeTool: 'smart', // selected farm tool
+        areaSide: 1, // legacy fallback
+        smartAreaSide: 1, // 1=1x, 2=4x, 3=9x, 4=16x for Interact (Seed & Harvest)
+        plowAreaSide: 1,  // 1=1x, 2=4x, 3=9x, 4=16x for Plow
+        selectedSeedId: 'clover',
         selectedFertId: 'normal',
+        shopTab: 'seeds',
       },
       settings: {
         soundEnabled: true,
@@ -188,6 +209,7 @@
     };
 
     refillOrders(state);
+    applyDevMode(state);
     return state;
   }
 
@@ -205,22 +227,84 @@
     merged.claimedQuests = Object.assign({}, loaded.claimedQuests || {});
     merged.stats = Object.assign({}, base.stats, loaded.stats || {});
     merged.ui = Object.assign({}, base.ui, loaded.ui || {});
+    const fallbackSide = [1, 2, 3, 4].includes(Number(merged.ui.areaSide)) ? Number(merged.ui.areaSide) : 1;
+    merged.ui.areaSide = fallbackSide;
+    merged.ui.smartAreaSide = [1, 2, 3, 4].includes(Number(merged.ui.smartAreaSide)) ? Number(merged.ui.smartAreaSide) : fallbackSide;
+    merged.ui.plowAreaSide = [1, 2, 3, 4].includes(Number(merged.ui.plowAreaSide)) ? Number(merged.ui.plowAreaSide) : fallbackSide;
     merged.settings = Object.assign({}, base.settings, loaded.settings || {});
 
-    if (!Array.isArray(merged.plots) || merged.plots.length !== HF.Data.GAME_CONFIG.TOTAL_PLOTS) {
-      merged.plots = base.plots;
-    } else {
-      merged.plots = merged.plots.map((p, idx) => Object.assign(createPlot(idx, idx < 9), p));
+    const farmSize = Math.max(16, Number(loaded.farmSize) || 16);
+    const boardSize = Math.max(16, Number(loaded.boardSize) || 16);
+    const savedPlots = Array.isArray(loaded.plots) ? loaded.plots : [];
+    // Keep only plots actually placed by the player, preserving their freeform
+    // coordinates. Never regenerate a full grid when loading a save.
+    merged.plots = savedPlots.map((plot, index) => Object.assign(
+      createPlot(index, true),
+      plot,
+      { index, unlocked: true, issue: null, issueChecked: true }
+    ));
+    merged.farmSize = farmSize;
+    merged.boardSize = boardSize;
+
+    // Land: owned 4x4 blocks. Older saves (v<5) kept positions relative to the
+    // top corner of a board; shift them to the fixed world origin.
+    const loadedBlocks = loaded.land && Array.isArray(loaded.land.blocks) ? loaded.land.blocks : null;
+    merged.land = { blocks: (loadedBlocks || createStartLand().blocks).filter((b) => /^\d+,\d+$/.test(b)) };
+    if (!merged.land.blocks.length) merged.land = createStartLand();
+    // Items are stored in world pixels. If the world origin changed (or the save is old),
+    // shift everything by the difference so items keep their place relative to the land.
+    {
+      const { ORIGIN_X, ORIGIN_Y, TILE_W } = HF.Data.GAME_CONFIG;
+      const v = Number(loaded.version) || 0;
+      const saved = loaded.origin && Number.isFinite(loaded.origin.x)
+        ? loaded.origin
+        : (v < 5 ? { x: boardSize * (TILE_W / 2), y: 0 } : { x: 1200, y: 760 });
+      const dx = ORIGIN_X - saved.x, dy = ORIGIN_Y - saved.y;
+      if (dx || dy) {
+        merged.plots.forEach((p) => { if (Number.isFinite(p.x)) { p.x += dx; p.y += dy; } });
+        (Array.isArray(loaded.trees) ? loaded.trees : []).forEach((t) => { if (Number.isFinite(t.x)) { t.x += dx; t.y += dy; } });
+        (Array.isArray(loaded.animals) ? loaded.animals : []).forEach((v) => { if (Number.isFinite(v.x)) { v.x += dx; v.y += dy; } });
+        (Array.isArray(loaded.machines) ? loaded.machines : []).forEach((m) => { if (Number.isFinite(m.x)) { m.x += dx; m.y += dy; } });
+        (Array.isArray(loaded.placedDecors) ? loaded.placedDecors : []).forEach((d) => { if (Number.isFinite(d.x)) { d.x += dx; d.y += dy; } });
+        (Array.isArray(loaded.supplies) ? loaded.supplies : []).forEach((s) => { if (Number.isFinite(s.x)) { s.x += dx; s.y += dy; } });
+      }
+      merged.origin = { x: ORIGIN_X, y: ORIGIN_Y };
     }
 
     if (!Array.isArray(merged.trees)) merged.trees = [];
+    merged.treeInventory = Object.assign({}, loaded.treeInventory || {});
     if (!Array.isArray(merged.animals)) merged.animals = [];
+    merged.animals = merged.animals.map((a) => Object.assign({
+      feedStock: a.status === 'producing' ? 1 : 0,
+      outputStock: a.status === 'ready' ? 1 : 0,
+      autoEnabled: false,
+    }, a, {
+      autoEnabled: Boolean(a.autoEnabled),
+    }));
+    merged.animalInventory = Object.assign({}, loaded.animalInventory || {});
+    if (!Array.isArray(merged.machines)) merged.machines = [];
+    merged.machines = merged.machines.map((m) => Object.assign({
+      inputQueue: [],
+      outputStock: (m.status === 'ready' && m.recipeId) ? [m.recipeId] : [],
+      selectedRecipeId: null,
+      autoEnabled: false,
+    }, m, {
+      inputQueue: Array.isArray(m.inputQueue) ? m.inputQueue : [],
+      outputStock: Array.isArray(m.outputStock) ? m.outputStock : ((m.status === 'ready' && m.recipeId) ? [m.recipeId] : []),
+      autoEnabled: Boolean(m.autoEnabled),
+    }));
+    merged.machineInventory = Object.assign({}, loaded.machineInventory || {});
+    if (!Array.isArray(merged.placedDecors)) merged.placedDecors = [];
+    merged.decorInventory = Object.assign({}, loaded.decorInventory || {});
+    if (!Array.isArray(merged.supplies)) merged.supplies = [];
     if (!Array.isArray(merged.kitchenQueue)) merged.kitchenQueue = [];
     if (!Array.isArray(merged.orders)) merged.orders = [];
     if (typeof merged.gems !== 'number') merged.gems = base.gems;
+    if (typeof merged.autoOps !== 'number') merged.autoOps = base.autoOps;
     if (typeof merged.lastTickAt !== 'number') merged.lastTickAt = Date.now();
 
     refillOrders(merged);
+    applyDevMode(merged);
     return merged;
   }
 
@@ -249,11 +333,7 @@
   }
 
   function getPlotSpeedMultiplier(plot) {
-    let mult = plot.watered ? HF.Data.GAME_CONFIG.WATER_SPEED_MULTIPLIER : 1;
-    if (plot.issue) {
-      mult *= HF.Data.GAME_CONFIG.WEED_SLOW_MULTIPLIER;
-    }
-    return mult;
+    return plot.watered ? HF.Data.GAME_CONFIG.WATER_SPEED_MULTIPLIER : 1;
   }
 
   function advanceSimulation(state, nowMs) {
@@ -275,14 +355,6 @@
         const speed = getPlotSpeedMultiplier(plot);
         plot.progressSec = Math.min(crop.growSeconds, (plot.progressSec || 0) + elapsedSec * speed);
 
-        // One-time check around 35% growth to optionally spawn a harmless weed or bug
-        if (!plot.issueChecked && plot.progressSec >= crop.growSeconds * 0.35 && plot.progressSec < crop.growSeconds) {
-          plot.issueChecked = true;
-          const chance = hasScarecrow ? 0.1 : 0.25;
-          if (Math.random() < chance) {
-            plot.issue = Math.random() < 0.55 ? 'weed' : 'bug';
-          }
-        }
 
         if (plot.progressSec >= crop.growSeconds) {
           plot.status = 'ready';
@@ -304,20 +376,81 @@
       }
     }
 
-    // 3. Animals
+    // 3. Animals (with feed trough + output box: auto-continues while trough has feed and output box has room)
+    const aniOutCap = HF.Data.GAME_CONFIG.ANIMAL_OUTPUT_CAPACITY || 3;
     for (let i = 0; i < state.animals.length; i++) {
       const animal = state.animals[i];
+      const def = ANIMALS[animal.typeId];
+      if (!def) continue;
+      if (typeof animal.feedStock !== 'number') animal.feedStock = animal.status === 'producing' ? 1 : 0;
+      if (typeof animal.outputStock !== 'number') animal.outputStock = animal.status === 'ready' ? (def.yieldAmount || 1) : 0;
+
+      if (animal.feedStock <= 0 && animal.outputStock < aniOutCap && Array.isArray(def.autoForageCrops)) {
+        const hasForage = state.plots.some((p) =>
+          (p.status === 'growing' || p.status === 'ready') && def.autoForageCrops.includes(p.cropId)
+        );
+        if (hasForage) {
+          animal.feedStock = 1;
+        }
+      }
+      if (animal.status !== 'producing' && animal.feedStock > 0 && animal.outputStock < aniOutCap) {
+        animal.status = 'producing';
+        animal.progressSec = 0;
+      }
       if (animal.status === 'producing') {
-        const def = ANIMALS[animal.typeId];
-        if (!def) continue;
-        animal.progressSec = Math.min(def.produceSeconds, (animal.progressSec || 0) + elapsedSec);
-        if (animal.progressSec >= def.produceSeconds) {
-          animal.status = 'ready';
+        animal.progressSec = (animal.progressSec || 0) + elapsedSec;
+        while (animal.progressSec >= def.produceSeconds && animal.feedStock > 0 && animal.outputStock < aniOutCap) {
+          animal.progressSec -= def.produceSeconds;
+          animal.feedStock -= 1;
+          animal.outputStock = Math.min(aniOutCap, animal.outputStock + (def.yieldAmount || 1));
+          if (animal.feedStock <= 0 && animal.outputStock < aniOutCap && Array.isArray(def.autoForageCrops)) {
+            const hasForage = state.plots.some((p) =>
+              (p.status === 'growing' || p.status === 'ready') && def.autoForageCrops.includes(p.cropId)
+            );
+            if (hasForage) animal.feedStock = 1;
+          }
+        }
+        if (animal.feedStock <= 0 || animal.outputStock >= aniOutCap) {
+          animal.progressSec = 0;
+          animal.status = animal.outputStock > 0 ? 'ready' : 'hungry';
         }
       }
     }
 
-    // 4. Kitchen & machine jobs
+    // 4. On-farm placed machines (with input queue box + output product box)
+    const mOutCap = HF.Data.GAME_CONFIG.MACHINE_OUTPUT_CAPACITY || 3;
+    if (Array.isArray(state.machines)) {
+      for (let i = 0; i < state.machines.length; i++) {
+        const machine = state.machines[i];
+        if (!Array.isArray(machine.inputQueue)) machine.inputQueue = [];
+        if (!Array.isArray(machine.outputStock)) machine.outputStock = [];
+
+        if (machine.status !== 'crafting' && machine.inputQueue.length > 0 && machine.outputStock.length < mOutCap) {
+          machine.recipeId = machine.inputQueue.shift();
+          machine.status = 'crafting';
+          machine.progressSec = 0;
+        }
+        if (machine.status === 'crafting' && machine.recipeId) {
+          machine.progressSec = (machine.progressSec || 0) + elapsedSec;
+          while (machine.status === 'crafting' && machine.recipeId) {
+            const recipe = RECIPES[machine.recipeId];
+            if (!recipe) { machine.status = 'idle'; machine.recipeId = null; break; }
+            if (machine.progressSec < recipe.craftSeconds) break;
+            machine.progressSec -= recipe.craftSeconds;
+            machine.outputStock.push(machine.recipeId);
+            if (machine.inputQueue.length > 0 && machine.outputStock.length < mOutCap) {
+              machine.recipeId = machine.inputQueue.shift();
+            } else {
+              machine.recipeId = null;
+              machine.progressSec = 0;
+              machine.status = machine.outputStock.length > 0 ? 'ready' : 'idle';
+            }
+          }
+        }
+      }
+    }
+
+    // 5. Legacy kitchen queue jobs
     for (let i = 0; i < state.kitchenQueue.length; i++) {
       const job = state.kitchenQueue[i];
       if (job.status === 'crafting') {
@@ -326,6 +459,96 @@
         job.progressSec = Math.min(recipe.craftSeconds, (job.progressSec || 0) + elapsedSec);
         if (job.progressSec >= recipe.craftSeconds) {
           job.status = 'ready';
+        }
+      }
+    }
+
+    // 6. Auto-Operate (⚡ OP) for enabled Animals & Machines ONLY (consumes 1 OP per automated action)
+    const isDev = Boolean(HF.Data.GAME_CONFIG.DEV_MODE);
+    const hasAutoOp = () => isDev || (state.autoOps || 0) >= 1;
+    const consumeAutoOp = () => {
+      if (!isDev) state.autoOps = Math.max(0, (state.autoOps || 0) - 1);
+    };
+    const aniFeedCap = HF.Data.GAME_CONFIG.ANIMAL_FEED_CAPACITY || 3;
+    const mInCap = HF.Data.GAME_CONFIG.MACHINE_INPUT_CAPACITY || 3;
+    const { MACHINES } = HF.Data;
+
+    for (let i = 0; i < state.animals.length; i++) {
+      const animal = state.animals[i];
+      if (!animal.autoEnabled) continue;
+      const def = ANIMALS[animal.typeId];
+      if (!def) continue;
+      // Auto-collect ready outputs (1 OP each)
+      while ((animal.outputStock || 0) > 0 && hasAutoOp()) {
+        animal.outputStock -= 1;
+        state.barn[def.productId] = (state.barn[def.productId] || 0) + (def.yieldAmount || 1);
+        addXp(state, def.xp || 8);
+        consumeAutoOp();
+        if (animal.outputStock <= 0 && animal.status === 'ready') {
+          animal.status = (animal.feedStock || 0) > 0 ? 'producing' : 'hungry';
+        }
+      }
+      // Auto-feed up to capacity (1 OP each)
+      while ((animal.feedStock || 0) < aniFeedCap && hasAutoOp()) {
+        const haveFeed = (state.barn && state.barn[def.feedCropId]) || 0;
+        const needFeed = def.feedAmount || 1;
+        if (haveFeed < needFeed) break;
+        state.barn[def.feedCropId] = haveFeed - needFeed;
+        if (state.barn[def.feedCropId] <= 0) delete state.barn[def.feedCropId];
+        animal.feedStock = (animal.feedStock || 0) + 1;
+        if (animal.status !== 'producing' && (animal.outputStock || 0) < aniOutCap) {
+          animal.status = 'producing';
+          animal.progressSec = 0;
+        }
+        consumeAutoOp();
+      }
+    }
+
+    if (Array.isArray(state.machines)) {
+      for (let i = 0; i < state.machines.length; i++) {
+        const machine = state.machines[i];
+        if (!machine.autoEnabled) continue;
+        const mDef = MACHINES && MACHINES[machine.typeId];
+        if (!mDef) continue;
+        if (!Array.isArray(machine.inputQueue)) machine.inputQueue = [];
+        if (!Array.isArray(machine.outputStock)) machine.outputStock = [];
+        // Auto-collect ready products (1 OP each)
+        while (machine.outputStock.length > 0 && hasAutoOp()) {
+          const outRecId = machine.outputStock.shift();
+          const outRec = RECIPES[outRecId];
+          if (outRec) {
+            state.barn[outRec.productId] = (state.barn[outRec.productId] || 0) + (outRec.yieldAmount || 1);
+            addXp(state, outRec.xp || 10);
+            state.stats.craftedCount = (state.stats.craftedCount || 0) + 1;
+          }
+          consumeAutoOp();
+        }
+        if (machine.outputStock.length === 0 && machine.status === 'ready') {
+          machine.status = machine.inputQueue.length > 0 ? 'crafting' : 'idle';
+        }
+        // Auto-fill input trough using machine's active selected recipe (1 OP each)
+        const chosenRecId = (machine.selectedRecipeId && mDef.recipes.includes(machine.selectedRecipeId))
+          ? machine.selectedRecipeId
+          : mDef.recipes[0];
+        const chosenRec = RECIPES[chosenRecId];
+        if (chosenRec && chosenRec.ingredients) {
+          const getLoad = () => machine.inputQueue.length + (machine.status === 'crafting' ? 1 : 0);
+          while (getLoad() < mInCap && hasAutoOp()) {
+            const hasAll = Object.entries(chosenRec.ingredients).every(([id, qty]) => ((state.barn && state.barn[id]) || 0) >= qty);
+            if (!hasAll) break;
+            Object.entries(chosenRec.ingredients).forEach(([id, qty]) => {
+              state.barn[id] -= qty;
+              if (state.barn[id] <= 0) delete state.barn[id];
+            });
+            if (machine.status !== 'crafting' && machine.outputStock.length < mOutCap) {
+              machine.recipeId = chosenRecId;
+              machine.status = 'crafting';
+              machine.progressSec = 0;
+            } else {
+              machine.inputQueue.push(chosenRecId);
+            }
+            consumeAutoOp();
+          }
         }
       }
     }
@@ -347,6 +570,7 @@
 
   HF.State = {
     getLocalDayKey,
+    applyDevMode,
     createInitialState,
     sanitizeState,
     addXp,
